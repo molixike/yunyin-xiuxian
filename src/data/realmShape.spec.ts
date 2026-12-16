@@ -38,8 +38,8 @@ describe('小境界 · 层数与名字表同源', () => {
 })
 
 describe('大境界与区域 · 规模与注释一致', () => {
-  it('历练区域 —— 44 处', () => {
-    expect(REGIONS.length, '区域数与注释的 44 不符').toBe(44)
+  it('历练区域 —— 46 处', () => {
+    expect(REGIONS.length, '区域数与注释的 46 不符').toBe(46)
   })
 
   it('MAX_MAJOR 与 REALMS 的长度自洽', () => {

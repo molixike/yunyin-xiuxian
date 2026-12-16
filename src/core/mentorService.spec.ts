@@ -11,9 +11,9 @@ describe('师承(mentor)', () => {
     setActivePinia(createPinia())
   })
 
-  it('数据表完整:四种师承、各有词条与叙事', () => {
+  it('数据表完整:五种师承、各有词条与叙事', () => {
     const list = mentorChoices()
-    expect(list.length).toBe(4)
+    expect(list.length).toBe(5)
     for (const m of list) {
       expect(m.mods).toBeTruthy()
       expect(m.narrative.aligned).toBeTruthy()

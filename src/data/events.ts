@@ -1,4 +1,4 @@
-/** 随机事件库 —— 81 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
+/** 随机事件库 —— 87 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
 import type { EventChoice, EventDef, EventEffect, EventOutcome } from '@/types'
 import { CHAIN_EVENTS } from './chains'
 
@@ -1054,8 +1054,137 @@ export const EVENTS: EventDef[] = [
       )
     ],
     { minRealm: 20, weight: 60 }
+  ),
+  // ============ 二创师门线:入门/同门/坊市/秘境/夺舍/闭关,小人物谨慎求生 ============
+  ev(
+    'ev_shimen_kaohe',
+    '入门考核',
+    '山门石阶前排着长队,执事弟子逐个验看灵根。轮到你时,他皱了皱眉,没说什么。',
+    ['general', 'mountain'],
+    [
+      c(
+        '沉着应考',
+        [
+          o(55, '你答得不卑不亢,执事在名册上多写了两笔。', { type: 'exp', secs: 45 }),
+          o(30, '考核的傀儡忽然失控,你躲开要害,长老看在眼里。', { type: 'material', id: 'wudao', amount: 6 }),
+          o(15, '灵根杂驳,你被分去药园打杂,倒也落得清净。', { type: 'material', id: 'herb', amount: 8 })
+        ],
+        { isDefault: true }
+      ),
+      c('藏拙示弱', [o(1, '你故意慢了半拍,无人多看你一眼,袖里却多了一页考核残卷。', { type: 'material', id: 'page', amount: 5 })]),
+      leave('队太长了,你转身下山。')
+    ]
+  ),
+  ev(
+    'ev_shixiong_qiuyuan',
+    '师兄求援',
+    '传音符里,何师兄的声音压得极低:他被困在旧矿道里,许你三成收获,只求你别声张。',
+    ['general', 'ruin'],
+    [
+      c('出手相救', [
+        o(50, '矿道里果然有埋伏,你且战且退,把人拖了出来。', { type: 'equipment', minQualityRank: 1 }),
+        o(30, '何师兄伤得不轻,塞给你两枚丹药,说欠你一条命。', { type: 'pill', count: 2 }),
+        o(20, '埋伏的人比想的多,你负伤遁走,何师兄生死未卜。', { type: 'buff', id: 'injury' })
+      ]),
+      c(
+        '先谈报酬',
+        [
+          o(60, '何师兄咬牙应下,事后灵石如数送到,一分不少。', { type: 'stone', tierAmount: 55 }),
+          o(40, '他翻脸不认账,你也不纠缠,只当买个教训。', { type: 'exp', secs: 30 })
+        ],
+        { isDefault: true }
+      ),
+      leave('传音符在掌心化成灰,你当没听见。')
+    ],
+    { minRealm: 1 }
+  ),
+  ev(
+    'ev_fangshi_jianlou',
+    '坊市捡漏',
+    '坊市角落,老掌柜的摊子上压着一件蒙尘小盾,标价低得不像话,旁人只当是废铁。',
+    ['general'],
+    [
+      c(
+        '买下小盾',
+        [
+          o(45, '擦去浮灰,盾面玄纹自亮——是件能用的护身法宝。', { type: 'stone', tierAmount: -40 }, { type: 'artifact', id: 'af_xuanwen_xiaodun' }),
+          o(35, '盾是假的,夹层里却藏着一小包灵草籽。', { type: 'stone', tierAmount: -40 }, { type: 'material', id: 'herb', amount: 10 }),
+          o(20, '老掌柜笑眯眯收钱,你抱着一块废铁回了洞府。', { type: 'stone', tierAmount: -40 })
+        ],
+        { hint: '需要灵石', cond: { type: 'stone', tierAmount: 40 } }
+      ),
+      c(
+        '仔细验看',
+        [
+          o(65, '你看出盾纹的来历,老掌柜收起轻视,赠你几页器道残卷。', { type: 'material', id: 'page', amount: 6 }),
+          o(35, '摊角一只灰毛小鼠钻进你的药篓,赶也赶不走。', { type: 'pet', id: 'pet_huimao' })
+        ],
+        { isDefault: true }
+      ),
+      leave('便宜没好货,你压下好奇走了。')
+    ]
+  ),
+  ev(
+    'ev_mijing_shilian',
+    '秘境试炼',
+    '宗门秘境开启三日,长老只说一句:活着出来,采到什么都归自己。入口处人人摩拳擦掌。',
+    ['general', 'forest', 'ruin'],
+    [
+      c('深入秘境', [
+        o(40, '你在深处采到一株年份十足的老药,全身而退。', { type: 'material', id: 'herb', amount: 16 }, { type: 'pill', count: 1 }),
+        o(30, '一只泽畔药貂叼着灵草跟了你一路,出了秘境也不肯走。', { type: 'pet', id: 'pet_ze_diao' }),
+        o(30, '同门为一株灵草翻脸,你被卷进去,负伤而出。', { type: 'buff', id: 'injury' }, { type: 'material', id: 'herb', amount: 6 })
+      ]),
+      c(
+        '只在外围采药',
+        [o(1, '你避开人群,闷声采满一篓,没人注意到你。', { type: 'material', id: 'herb', amount: 10 })],
+        { isDefault: true }
+      ),
+      leave('秘境里人比妖多,你转身回了洞府。')
+    ],
+    { minRealm: 2 }
+  ),
+  ev(
+    'ev_duoshe_weiji',
+    '残魂夺舍',
+    '古修洞府的玉榻上,一缕残魂骤然扑向你的眉心,声称要借你的身子再活一世。',
+    ['general', 'ruin', 'dark'],
+    [
+      c('守神硬抗', [
+        o(55, '你咬破舌尖守住灵台,残魂散去前漏出一门敛息秘术的口诀。', { type: 'gongfa', id: 'x_cangfeng_lianxi' }),
+        o(45, '残魂被逼退,你神识受创,却也因此凝练了几分。', { type: 'buff', id: 'curse_xinmo' }, { type: 'material', id: 'wudao', amount: 10 })
+      ]),
+      c(
+        '封存残魂',
+        [o(1, '你以符纸封住残魂,带回宗门换了些灵石与尘。', { type: 'stone', tierAmount: 45 }, { type: 'material', id: 'dust', amount: 4 })],
+        { isDefault: true }
+      ),
+      leave('你捏碎遁符,头也不回地逃了。')
+    ],
+    { minRealm: 3 }
+  ),
+  ev(
+    'ev_biguan_darao',
+    '闭关被扰',
+    '闭关正到紧要处,洞府外传来叩门声:同门说长老召见,语气急得不像假话。',
+    ['general'],
+    [
+      c(
+        '出关查看',
+        [
+          o(50, '确是长老召见,问了几句修行,随手赏下丹药。', { type: 'pill', count: 1 }),
+          o(50, '不过是同门恶作剧,你记下这笔账,回洞继续闭关。', { type: 'exp', secs: 40 })
+        ],
+        { isDefault: true }
+      ),
+      c('充耳不闻', [
+        o(60, '你稳住心神,一口气冲过关口,叩门声早已远去。', { type: 'exp', secs: 75 }),
+        o(40, '心神终究乱了,你走岔了气,调养了好些时日。', { type: 'buff', id: 'injury' })
+      ])
+    ]
   )
 ]
+
 
 /**
  * 机缘事件:极低概率、带取 / 弃代价选择、影响构筑方向,与普通事件池分离。

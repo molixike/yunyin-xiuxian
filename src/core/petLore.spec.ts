@@ -40,7 +40,9 @@ const HINTS: Record<string, string> = {
   // 地品两只引入的三个新键:灵兽此前从未提供过这三路
   damageReduction: '守御挡挡甲壳根山',
   armorPen: '甲壳硬烂破蚀穿',
-  damageBonus: '伤势烈增幅'
+  damageBonus: '伤势烈增幅',
+  // 二创泽畔药貂引入的炼丹产出键
+  alchemyYield: '炉丹药'
 }
 
 describe('灵兽 · 描述与词条指向同一件事', () => {

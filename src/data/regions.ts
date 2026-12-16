@@ -1,5 +1,6 @@
 /**
- * 历练区域 —— 44 处,层级递进,击败首领解锁下一区域。
+ * 历练区域 —— 46 处,层级递进,击败首领解锁下一区域。
+ * 二创支线两处(沉钟药泽/回澜星汀)与同层主线并行,只认前置已靖,不挡原解锁链。
  *
  * 1-20 层属人间界(旧表原样保留);21 层起对应仙界/神界/混沌海(minRealm 9-20)。
  */
@@ -128,6 +129,20 @@ export const REGIONS: RegionDef[] = [
     ['e_pyth2', 'e_mud'],
     'e_poisonlord',
     ['general', 'forest'],
+    'youminghai'
+  ),
+  // 二创支线:与迷雾沼泽同层并行,靖幽冥海即开,不作剑冢前置
+  r(
+    'chenzhongze',
+    '沉钟药泽',
+    9,
+    3,
+    3,
+    'droplets',
+    '废弃药园沉在泽底,残钟半没于水,散修为几株老药在此争得面红耳赤',
+    ['e_ze_yaokui', 'e_ze_shuimang', 'e_ze_laoyuan'],
+    'e_ze_zhongkui',
+    ['general', 'forest', 'water'],
     'youminghai'
   ),
   r(
@@ -270,6 +285,8 @@ export const REGIONS: RegionDef[] = [
   r('jinyuan', '不朽金渊', 23, 11, 5, 'gem', '金气如海,号称不朽之物尽沉其中', ['e_goldbeast', 'e_ironbody'], 'e_jinyuanzhu', ['general', 'immortal'], 'yaochi'),
   r('leichi', '太乙雷池', 24, 12, 5, 'zap', '一池雷水亘古不涸,太乙仙光自池底冲天而起', ['e_tai_thunder', 'e_tai_light'], 'e_tai_zun', ['general', 'thunder', 'immortal'], 'jinyuan'),
   r('daochang', '玄机道场', 24, 12, 5, 'scroll', '残破的道场里机关仍在自转,道童仍在扫地', ['e_qitong', 'e_puppet'], 'e_daozun', ['general', 'immortal'], 'leichi'),
+  // 二创支线:与太乙雷池/玄机道场同层并行,靖不朽金渊即开,不作大罗天阙前置
+  r('huilanxingting', '回澜星汀', 24, 12, 5, 'star', '仙界旧坊市的残汀,阵盘棋局未散,守汀者仍按旧规矩收过路钱', ['e_ting_zhankui', 'e_ting_xianli', 'e_ting_fuhe'], 'e_ting_zhiqi', ['general', 'sky', 'immortal'], 'jinyuan'),
   r('daluotian', '大罗天阙', 25, 13, 5, 'star', '天阙悬于星河之上,星君执掌周天星斗', ['e_luo_star', 'e_luo_void'], 'e_luo_lord', ['general', 'sky', 'immortal'], 'daochang'),
   r('xinghai', '罗天星海', 25, 13, 5, 'sparkles', '每一粒星都是一位陨落星君的余烬', ['e_sealing', 'e_meteorbeast'], 'e_xinghaizhu', ['general', 'sky', 'immortal'], 'daluotian'),
   // ============ 神界(26-29 层,每层两处)============

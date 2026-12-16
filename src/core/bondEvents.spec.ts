@@ -464,7 +464,7 @@ describe('共命之险 · 在真实路径上够得着', () => {
  * 去掉 pendingBondEvent 里的渲染 →「上屏路径」红。
  */
 describe('道侣代词 · 性别', () => {
-  it('十位道侣各有性别;速写写明「女修」的必为女', () => {
+  it('十一位道侣各有性别;速写写明「女修」的必为女', () => {
     expect(Object.fromEntries(DAOLU.map(d => [d.id, d.gender]))).toEqual({
       dl_qingli: 'f',
       dl_zhaoyan: 'm',
@@ -475,7 +475,8 @@ describe('道侣代词 · 性别', () => {
       dl_baiwei: 'f',
       dl_zhongli: 'm',
       dl_xuewu: 'f',
-      dl_cangming: 'm'
+      dl_cangming: 'm',
+      dl_guchangning: 'f'
     })
     for (const d of DAOLU) if (d.brief.includes('女修')) expect(d.gender, d.name).toBe('f')
   })

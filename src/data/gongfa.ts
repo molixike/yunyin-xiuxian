@@ -1,4 +1,4 @@
-/** 功法库 —— 65 部:主修 29 / 辅修 19 / 秘术 12,每境都有新东西可参 */
+/** 功法库 —— 69 部:主修 30 / 辅修 24 / 秘术 15,每境都有新东西可参(二创新增主修/辅修/秘术四部) */
 import type { GongfaDef, GongfaType, QualityId, StatMods } from '@/types'
 
 function g(
@@ -675,6 +675,48 @@ export const GONGFA: GongfaDef[] = [
     { cultivationSpeed: 0.5, attackPct: 0.26, defensePct: 0.24, maxHpPct: 0.24 },
     { cultivationSpeed: 0.06, attackPct: 0.026, defensePct: 0.022 },
     { element: 'chaos', skill: { name: '本源一炁', mult: 4.0, rate: 0.29 } }
+  ),
+  // ---- 二创:藏锋敛息/分神御傀/药炉吐纳,小人物谨慎求生的路数 ----
+  g(
+    'm_cangzhong',
+    '沉钟藏锋诀',
+    'main',
+    'excellent',
+    3,
+    '锋藏于鞘,钟沉于泽;不出手则已,出手只求一击远遁',
+    { cultivationSpeed: 0.13, attackPct: 0.1, dodgeRate: 0.02 },
+    { cultivationSpeed: 0.02, attackPct: 0.014 },
+    { element: 'metal', skill: { name: '藏锋一刺', mult: 1.9, rate: 0.24 } }
+  ),
+  g(
+    's_fenshen_yukui',
+    '分神御傀术',
+    'sub',
+    'spirit',
+    4,
+    '分一缕神识寄于傀儡,本体藏于阵后,险事先让傀儡去探',
+    { accuracy: 0.04, counterRate: 0.05 },
+    { accuracy: 0.006, counterRate: 0.008 }
+  ),
+  g(
+    's_yaolu_tuna',
+    '药炉吐纳篇',
+    'sub',
+    'fine',
+    1,
+    '守炉时吐纳,药气入体;灵根杂驳者靠丹药补天',
+    { alchemyYield: 0.08, qiRegen: 0.08 },
+    { alchemyYield: 0.012, qiRegen: 0.012 }
+  ),
+  g(
+    'x_cangfeng_lianxi',
+    '藏锋敛息术',
+    'secret',
+    'excellent',
+    2,
+    '敛尽气机,装作凡人;打不过的架,从一开始就不打',
+    { dodgeRate: 0.04, luck: 0.04 },
+    { dodgeRate: 0.01, luck: 0.015 }
   )
 ]
 

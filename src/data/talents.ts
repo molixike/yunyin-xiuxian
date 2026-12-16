@@ -1,4 +1,4 @@
-/** 转世天赋池 —— 33 个,按品阶加权抽取 */
+/** 转世天赋池 —— 37 个,按品阶加权抽取(二创新增凡人式四赋) */
 import type { StatMods, TalentDef } from '@/types'
 
 function t(id: string, name: string, grade: TalentDef['grade'], desc: string, mods: StatMods): TalentDef {
@@ -39,7 +39,12 @@ export const TALENTS: TalentDef[] = [
   t('t_hunyuan', '混元', 4, '混元一气,攻守兼备', { attackPct: 0.15, defensePct: 0.15, maxHpPct: 0.15, damageReduction: 0.05 }),
   t('t_pofu', '破釜', 2, '身陷绝境,战意愈炽', { lowHpDamage: 0.15, lowHpReduction: 0.08 }),
   t('t_dunxin', '盾心', 2, '以盾证道,愈守愈强', { shieldOnStart: 0.08, shieldPower: 0.1 }),
-  t('t_jingji', '荆棘', 2, '犯我者,虽强必偿', { counterRate: 0.08, counterDamage: 0.15 })
+  t('t_jingji', '荆棘', 2, '犯我者,虽强必偿', { counterRate: 0.08, counterDamage: 0.15 }),
+  // 二创凡人式特质:伪灵根坚韧/谨慎惜命/神识过人/命途多舛
+  t('t_weiling', '伪灵根', 1, '灵根杂驳,进境缓慢;靠丹药与苦熬,小进阶一步不落,大关另说', { alchemyYield: 0.1, breakthroughRate: 0.02 }),
+  t('t_jinshen', '谨慎惜命', 1, '遇险先想退路,命只有一条', { dodgeRate: 0.03, damageReduction: 0.02 }),
+  t('t_shenshi', '神识过人', 3, '神识远超同阶,埋伏与机缘都瞒不过', { accuracy: 0.05, eventLuck: 0.08, critRate: 0.02 }),
+  t('t_duochuan', '命途多舛', 2, '机缘深厚,祸事也多;活下来的人,收获总比旁人丰', { luck: 0.12, eventLuck: 0.1, dropRate: 0.05 })
 ]
 
 const BY_ID = new Map(TALENTS.map(x => [x.id, x]))

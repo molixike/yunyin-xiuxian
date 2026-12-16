@@ -19,7 +19,10 @@ const CACHE_VERSION = 'yunyin-v4'
  * 本地外壳(Electron 的 file://、Capacitor 的 https://localhost)里不许存在 SW:fetch() 本地 URL 失败、
  * 缓存无副本,接管导航只剩 503 兜底页。main.ts 不在这两处注册;此处让旧版已注册的 SW 更新后自我注销并清缓存。
  */
-const IN_LOCAL_SHELL = self.location.protocol === 'file:' || self.location.origin === 'https://localhost'
+const IN_LOCAL_SHELL =
+  self.location.protocol === 'file:' ||
+  self.location.origin === 'https://localhost' ||
+  self.location.origin === 'https://appassets.androidplatform.net' // shiguang shell
 if (IN_LOCAL_SHELL) {
   self.addEventListener('install', () => self.skipWaiting())
   self.addEventListener('activate', (event) => {

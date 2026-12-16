@@ -36,7 +36,8 @@ const MENTOR_WEIGHTS: Record<MentorId, Partial<Record<string, number>>> = {
   swordsman: { kills: 1, bossKills: 2, breakthroughs: 0.5 },
   alchemist: { pillsCrafted: 1, pillsUsed: 1 },
   arraymaster: { buildingUpgrades: 0.4, offlineClaims: 0.5 },
-  hunter: { explores: 1, equipsGained: 1, events: 0.5 }
+  hunter: { explores: 1, equipsGained: 1, events: 0.5 },
+  survivor: { tribulations: 1, breakthroughFails: 0.5, reincarnations: 2 }
 }
 
 /** 某一门的加权作为;只读计数器,不落库 */

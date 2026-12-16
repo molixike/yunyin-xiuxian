@@ -1,5 +1,5 @@
 /**
- * 法宝池 —— 56 件,拥有被动属性与自动触发的主动神通
+ * 法宝池 —— 59 件(二创新增飞针/小盾/催熟瓶三件,数值内插同族阶梯),拥有被动属性与自动触发的主动神通
  *
  * passive / active.effect 是凡品零重基线(算式第一个因子),品阶与祭炼两条放大由 artifactValue 施加;
  * desc 与 effect 描述的是基线,不是面板。
@@ -110,6 +110,19 @@ export const ARTIFACTS: ArtifactDef[] = [
     'flask-round'
   ),
   f(
+    'af_zimu_feizhen',
+    '子母飞针匣',
+    'fine',
+    13,
+    '一匣十二针,母针指哪,子针跟到哪;阴人利器,正面却不经打',
+    { critRate: 0.025, accuracy: 0.03 },
+    '子母连针',
+    '每 3 回合飞针连发,造成 320% 攻击伤害',
+    3,
+    { type: 'damage', mult: 3.2 },
+    'pin'
+  ),
+  f(
     'af_bagua',
     '八卦炉',
     'mortal',
@@ -147,6 +160,19 @@ export const ARTIFACTS: ArtifactDef[] = [
     4,
     { type: 'weaken', pct: 0.25 },
     'ghost'
+  ),
+  f(
+    'af_xuanwen_xiaodun',
+    '玄纹小盾',
+    'fine',
+    13,
+    '巴掌大的小盾,盾面玄纹自亮;坊市里没人识货,保命却实在',
+    { defensePct: 0.15, damageReduction: 0.08 },
+    '玄纹护身',
+    '每 4 回合小盾自旋,获得 26% 生命护盾',
+    4,
+    { type: 'shield', pctMaxHp: 0.26 },
+    'shield'
   ),
   f(
     'af_qianji',
@@ -199,6 +225,19 @@ export const ARTIFACTS: ArtifactDef[] = [
     3,
     { type: 'drain', mult: 1.45, healPct: 0.35 },
     'fish'
+  ),
+  f(
+    'af_qingci_cuishu',
+    '青瓷催熟瓶',
+    'fine',
+    13,
+    '瓶里一汪青液,滴在灵草上能催熟数日;来历不明,瓶身无字',
+    { alchemyYield: 0.18, cultivationSpeed: 0.08, luck: 0.05 },
+    '青液回春',
+    '每 4 回合青液洒落,回复 22.5% 生命',
+    4,
+    { type: 'heal', pctMaxHp: 0.225 },
+    'flask'
   ),
   f(
     'af_xingpan',

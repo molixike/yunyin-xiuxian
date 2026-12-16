@@ -183,6 +183,25 @@ export const PETS: PetDef[] = [
     quality: 'divine',
     mods: { expGain: 0.6, breakthroughRate: 0.14, eventLuck: 0.45 },
     personality: 'greedy'
+  },
+  // ---- 二创:寻药鼠与药貂,预算内插精品/灵品档(见 petLadder) ----
+  {
+    id: 'pet_huimao',
+    name: '灰毛寻药鼠',
+    desc: '坊市摊角钻出来的小鼠,鼻子比眼睛好使,专寻灵草、拾遗漏',
+    family: 'beast',
+    quality: 'excellent',
+    mods: { dropRate: 0.09, luck: 0.06, explorationSpeed: 0.05 },
+    personality: 'cautious'
+  },
+  {
+    id: 'pet_ze_diao',
+    name: '泽畔药貂',
+    desc: '沉钟药泽里长大的药貂,衔药认路,守炉时最安分',
+    family: 'beast',
+    quality: 'spirit',
+    mods: { alchemyYield: 0.12, luck: 0.08, explorationSpeed: 0.08 },
+    personality: 'greedy'
   }
 ]
 

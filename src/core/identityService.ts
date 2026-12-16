@@ -69,7 +69,8 @@ const MENTOR_EPITHETS: Record<MentorId, string> = {
   swordsman: '剑心',
   alchemist: '丹心',
   arraymaster: '阵心',
-  hunter: '猎心'
+  hunter: '猎心',
+  survivor: '藏心'
 }
 
 const DAO_EPITHETS: Record<string, string> = {

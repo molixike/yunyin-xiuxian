@@ -325,7 +325,16 @@ export const GONGFA_BRANCHES: GongfaBranchDef[] = [
   b('m_shenmo', 'b_shenmo_mo', '神魔', '气血两旺', { maxHpPct: 0.3, attackPct: 0.24 }),
   // ---- 混沌道祖:道祖本源经 ----
   b('m_daozu', 'b_daozu_ben', '本源', '追本溯源,气机自归', { cultivationSpeed: 0.32, qiRegen: 0.28, breakthroughRate: 0.05 }),
-  b('m_daozu', 'b_daozu_dao', '道祖', '以一御万', { attackPct: 0.3, defensePct: 0.21 })
+  b('m_daozu', 'b_daozu_dao', '道祖', '以一御万', { attackPct: 0.3, defensePct: 0.21 }),
+  // ---- 二创四部:沉钟藏锋诀/分神御傀术/药炉吐纳篇/藏锋敛息术 ----
+  b('m_cangzhong', 'b_cangzhong_cang', '藏锋', '锋芒尽敛,出鞘只一瞬', { attackPct: 0.07, critRate: 0.03 }),
+  b('m_cangzhong', 'b_cangzhong_chen', '沉钟', '身如沉钟,击之自鸣', { defensePct: 0.08, counterRate: 0.08 }),
+  b('s_fenshen_yukui', 'b_fenshen_fen', '分神', '神识分而更明,料敌先机', { accuracy: 0.05, speed: 0.08 }),
+  b('s_fenshen_yukui', 'b_fenshen_kui', '御傀', '傀儡代受其锋,反手还之', { counterRate: 0.1, counterDamage: 0.3 }),
+  b('s_yaolu_tuna', 'b_yaolu_xiang', '药香', '炉火纯青,一炉多得', { alchemyYield: 0.14, qiRegen: 0.08 }),
+  b('s_yaolu_tuna', 'b_yaolu_yang', '养气', '药气养身,气机绵长', { qiRegen: 0.12, maxHpPct: 0.05 }),
+  b('x_cangfeng_lianxi', 'b_cangfeng_ni', '匿锋', '形迹俱隐,锋刃落空', { dodgeRate: 0.05, damageReduction: 0.03 }),
+  b('x_cangfeng_lianxi', 'b_cangfeng_yuan', '远祸', '趋吉避凶,祸事不近身', { luck: 0.06, eventLuck: 0.08 })
 ]
 
 const BY_ID = new Map(GONGFA_BRANCHES.map(b => [b.id, b]))

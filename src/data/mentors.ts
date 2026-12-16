@@ -4,7 +4,7 @@
  */
 import type { StatMods } from '@/types'
 
-export type MentorId = 'swordsman' | 'alchemist' | 'arraymaster' | 'hunter'
+export type MentorId = 'swordsman' | 'alchemist' | 'arraymaster' | 'hunter' | 'survivor'
 
 export interface MentorDef {
   id: MentorId
@@ -74,6 +74,18 @@ export const MENTORS: MentorDef[] = [
       unaligned: '师尊远望:「你足不出户,也配称猎?」'
     },
     master: '哮天翁'
+  },
+  {
+    id: 'survivor',
+    name: '藏锋',
+    title: '活着才有大道',
+    desc: '闪避更巧,受击更轻',
+    mods: { dodgeRate: 0.02, damageReduction: 0.015 },
+    narrative: {
+      aligned: '师尊难得点头:「知道躲,才活得久。活得久,才谈得上大道。」',
+      unaligned: '师尊冷着脸:「逞一时之勇。你的命,就这么不值钱?」'
+    },
+    master: '沈孤鸿'
   }
 ]
 

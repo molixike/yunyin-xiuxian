@@ -45,7 +45,8 @@ function only(mentorId: MentorId, strength = 100): void {
     swordsman: { key: 'kills', weight: 1 },
     alchemist: { key: 'pillsCrafted', weight: 1 },
     arraymaster: { key: 'buildingUpgrades', weight: 0.4 },
-    hunter: { key: 'explores', weight: 1 }
+    hunter: { key: 'explores', weight: 1 },
+    survivor: { key: 'tribulations', weight: 1 }
   }[mentorId]
   q.inc(key as never, Math.round(strength / weight))
 }
@@ -159,8 +160,8 @@ describe('师承契合 · 三、判据只看相对位置', () => {
   it('未纯的门槛就是「最多的是自己的两倍」,不是写死的份额', () => {
     // 1 : 3 → 最多的是自己的三倍,未纯
     expect(shareMark(0.2, 0.6, IDS.length).tier).toBe('unaligned')
-    // 1 : 1.3 → 差不到一倍,中正
-    expect(shareMark(0.24, 0.31, IDS.length).tier).toBe('neutral')
+    // 1 : 1.3 → 差不到一倍,中正(五门均分 0.2,份额须在均分之下才不算契合)
+    expect(shareMark(0.19, 0.25, IDS.length).tier).toBe('neutral')
     // 恰好一倍:门槛写的是 >= 两倍,一倍整即为未纯
     expect(shareMark(0.2, 0.4, IDS.length).tier).toBe('unaligned')
     expect(UNALIGNED_RATIO).toBe(2)

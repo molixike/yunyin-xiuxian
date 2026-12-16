@@ -84,7 +84,10 @@ if (corrupted.length > 0) {
 
 // SW 只在生产构建的网页部署上注册。dev 下会缓存 HMR 产物;
 // Electron(file://)/ Capacitor(https://localhost)里 SW 接管导航后本地 fetch 失败,第二次启动起 Windows 版白屏、安卓版卡加载遮罩(首次正常)。
-const isLocalShell = location.protocol === 'file:' || Capacitor.isNativePlatform()
+const isLocalShell =
+  location.protocol === 'file:' ||
+  Capacitor.isNativePlatform() ||
+  location.hostname === 'appassets.androidplatform.net' // shiguang shell WebView: assets are local, SW must not cache/take over
 if (import.meta.env.PROD && !isLocalShell && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker

@@ -1,5 +1,5 @@
 /**
- * 敌人库 —— 132 个,含 44 名区域首领;多段/真伤/闪避等机制用于流派克制
+ * 敌人库 —— 140 个,含 46 名区域首领;多段/真伤/闪避等机制用于流派克制
  * 只写族类(`family`),不手写 icon:形由 data/beastFamilies.ts 的 BEAST_FAMILIES 给出,判据在 src/ui/beastFamilies.spec.ts。
  */
 import type { BeastFamily, BossArchetype, BossPhase, ElementId, EnemyDef, EnemySkill, StatMods } from '@/types'
@@ -104,6 +104,21 @@ export const ENEMIES: EnemyDef[] = [
     archetype: 'attrition',
     mods: { regenPerRound: 0.02, lifesteal: 0.12 },
     phases: [{ hpThreshold: 0.5, modChanges: { regenPerRound: 0.05, lifesteal: 0.25 }, label: '万毒沸腾' }]
+  }),
+  // t9 沉钟药泽(二创支线;倍率对照同层迷雾沼泽瘴毒巨蟒/沼泽泥怪/万毒老祖)
+  e('e_ze_yaokui', '泽畔采药傀', 9, 'construct', [1.4, 1.05, 1.35, 0.7], [{ name: '药锄横扫', mult: 1.5, rate: 0.28, effect: 'shield' }], {
+    element: 'earth'
+  }),
+  e('e_ze_shuimang', '潜泽水蚺', 9, 'serpent', [1.15, 1.3, 0.9, 1.05], [{ name: '泽毒缠咬', mult: 1.55, rate: 0.3, effect: 'bleed' }], {
+    element: 'water'
+  }),
+  e('e_ze_laoyuan', '守园老猿', 9, 'beast', [1.5, 1.15, 1.2, 0.85], [heavy('掷钟碎片', 1.75, 0.24)], { element: 'wood' }),
+  e('e_ze_zhongkui', '沉钟药傀', 9, 'construct', [4.9, 1.35, 1.45, 0.9], [heavy('沉钟一响', 1.9, 0.3)], {
+    boss: true,
+    element: 'earth',
+    archetype: 'threshold',
+    mods: { shieldOnStart: 0.2 },
+    phases: [{ hpThreshold: 0.5, modChanges: { shieldOnStart: 0.4 }, label: '钟声再起' }]
   }),
   // t10 剑冢
   e('e_swordpuppet', '剑灵傀儡', 10, 'construct', [1.1, 1.35, 1.0, 1.15], [heavy('剑气纵横', 1.8, 0.3)], { element: 'metal' }),
@@ -415,6 +430,23 @@ export const ENEMIES: EnemyDef[] = [
     archetype: 'counter',
     mods: { counterRate: 0.2, critDamage: 0.3 },
     phases: [{ hpThreshold: 0.5, modChanges: { counterRate: 0.4 }, skillChanges: [{ name: '玄机·反照', mult: 1.4, rate: 0.5, effect: 'multi' }], label: '玄机反照' }]
+  }),
+  // t24 回澜星汀(二创支线;倍率对照同层玄机道场机关仙傀/玄机道童/道场仙尊)
+  e('e_ting_zhankui', '汀畔阵傀', 24, 'construct', [1.55, 1.4, 1.4, 0.95], [{ name: '阵脚连踏', mult: 1.3, rate: 0.5, effect: 'multi' }], {
+    element: 'metal'
+  }),
+  e('e_ting_xianli', '巡汀仙吏', 24, 'armored', [1.25, 1.55, 1.2, 1.15], [{ name: '过路符印', mult: 2.0, rate: 0.3, effect: 'pierce' }], {
+    element: 'metal'
+  }),
+  e('e_ting_fuhe', '衔符白鹤', 24, 'winged', [1.05, 1.5, 1.0, 1.35], [{ name: '符光啄目', mult: 1.9, rate: 0.3, effect: 'stun' }], {
+    element: 'wind',
+    mods: { dodgeRate: 0.08 }
+  }),
+  e('e_ting_zhiqi', '汀上执棋人', 24, 'immortal', [5.6, 2.0, 1.25, 1.2], [{ name: '落子无悔', mult: 1.2, rate: 0.55, effect: 'multi' }], {
+    boss: true,
+    archetype: 'counter',
+    mods: { counterRate: 0.18, critDamage: 0.25 },
+    phases: [{ hpThreshold: 0.5, modChanges: { counterRate: 0.36 }, skillChanges: [{ name: '残局·反照', mult: 1.5, rate: 0.5, effect: 'multi' }], label: '残局反照' }]
   }),
   // t25 罗天星海
   e('e_sealing', '星海仙灵', 25, 'spirit', [1.2, 1.5, 1.1, 1.35], [{ name: '星屑乱舞', mult: 1.3, rate: 0.5, effect: 'multi' }], {

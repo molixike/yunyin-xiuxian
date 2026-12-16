@@ -28,17 +28,17 @@ describe('数据规模 · 注释数字与真实条目数一致', () => {
     expect(AFFIXES.length).toBe(119)
   })
 
-  it('敌人库 —— 132 个', () => {
-    expect(ENEMIES.length).toBe(132)
+  it('敌人库 —— 140 个', () => {
+    expect(ENEMIES.length).toBe(140)
   })
 
-  it('敌人库 —— 含 44 名区域首领', () => {
+  it('敌人库 —— 含 46 名区域首领', () => {
     const bosses = ENEMIES.filter(e => e.isBoss === true)
-    expect(bosses.length, '首领数量与注释的 44 不符').toBe(44)
+    expect(bosses.length, '首领数量与注释的 46 不符').toBe(46)
   })
 
-  it('转世天赋池 —— 33 个', () => {
-    expect(TALENTS.length).toBe(33)
+  it('转世天赋池 —— 37 个', () => {
+    expect(TALENTS.length).toBe(37)
   })
 
   it('奇门遁甲 —— 8 个门', () => {
@@ -49,12 +49,12 @@ describe('数据规模 · 注释数字与真实条目数一致', () => {
     expect(MANSIONS.length, '星宿数量与注释的 28 不符').toBe(28)
   })
 
-  it('随机事件库 —— 81 个随机事件 + 11 条机缘', () => {
-    expect(EVENTS.length, '随机事件总数与注释的 81 不符').toBe(81)
+  it('随机事件库 —— 87 个随机事件 + 11 条机缘', () => {
+    expect(EVENTS.length, '随机事件总数与注释的 87 不符').toBe(87)
     expect(FORTUNE_EVENTS.length, '机缘数量与注释的 11 不符').toBe(11)
   })
 
-  it('随机事件库 —— 81 个里含 21 个奇缘阶段(与 chains 的 21 个阶段同源)', () => {
+  it('随机事件库 —— 87 个里含 21 个奇缘阶段(与 chains 的 21 个阶段同源)', () => {
     const chained = EVENTS.filter(e => e.tags?.includes(CHAIN_TAG))
     expect(chained.length, '带 chain 标签的事件数应为 21').toBe(21)
     // 与 CHAINS 里声明的阶段总数交叉验证:两个独立数字必须指向同一批事件

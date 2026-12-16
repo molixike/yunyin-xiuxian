@@ -77,9 +77,10 @@ describe('浅轮回收益 · 与深修的对照', () => {
 
   it('真实存档印证:十七世即天赋满、成就 48/50,收益面确实吃得很快', () => {
     // saveCalibration 的样本:小黄鸭 18 世 / 天赋 33 满 / 成就 48
+    // 二创天赋池 33 → 37,集满世数随池子变大(19 世),口径同为「约两位数世集满」
     const talents = SHALLOW_GAINS.find(g => g.id === 'talents')!
-    expect(talents.livesToCap).toBeLessThanOrEqual(17)
-    console.log(`\n天赋约 ${talents.livesToCap} 世集满,与真实存档(17 世 33 项)吻合`)
+    expect(talents.livesToCap).toBeLessThanOrEqual(19)
+    console.log(`\n天赋约 ${talents.livesToCap} 世集满(池 37 项),与真实存档(17 世 33 项)同量级`)
   })
 })
 

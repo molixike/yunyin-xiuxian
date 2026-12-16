@@ -1,5 +1,5 @@
 /**
- * 丹药库 —— 72 味。
+ * 丹药库 —— 76 味(二创新增苦修四味,药力内插同族同线曲线)。
  *
  * 定价法则(spec 钉:core/pillValue.spec.ts,新丹须逐条过):
  * - A 掉落上限:掉落品药力 ≤ 同族、规格不低于它的最近可炼对照 × 0.6。
@@ -103,7 +103,13 @@ export const PILLS: PillDef[] = [
    * 修为线按等效闭关时长计价(法则 G);每味写「服之如闭关 X」,括号内为等价现代时长。
    * 对齐历练:一场遭遇 = 12 秒等效(BATTLE_EXP_SECS),丹的时长 ≈ 其灵草成本折算的场次 × 3
    * (玄元丹 24 味 ≈ 24 场 ≈ 五分钟,定 15 分)。
+   * 二创凝元丹:修为线内插于大还丹(30 分钟)与太虚丹(1 小时)之间,结丹苦修之丹。
    */
+  p('p_ningyuan', '凝元丹', 'earth', 5, '服之如闭关一炷香有余(40 分钟),药力温吞胜在稳当', {
+    instant: { expSecs: 2400 },
+    recipe: { herb: 74, stoneBase: 150 },
+    alchemyLevel: 7
+  }),
   p('p_xuanyuan', '玄元丹', 'spirit', 2, '玄元之气化入丹中,服之如闭关一刻(15 分钟)', {
     instant: { expSecs: 900 },
     recipe: { herb: 24, stoneBase: 45 },
@@ -127,10 +133,22 @@ export const PILLS: PillDef[] = [
     recipe: { herb: 32, stoneBase: 60 },
     alchemyLevel: 5
   }),
+  /** 二创续命膏:寿元线内插于延寿丹(三十载)之下,小人物续命之膏 */
+  p('p_xuming', '续命膏', 'excellent', 2, '延寿十五载,膏体苦涩,命是自己的', {
+    instant: { lifespanYears: 15 },
+    recipe: { herb: 34, stoneBase: 64 },
+    alchemyLevel: 4
+  }),
   p('p_yanshou', '延寿丹', 'spirit', 2, '延寿三十载', {
     instant: { lifespanYears: 30 },
     recipe: { herb: 40, stoneBase: 80 },
     alchemyLevel: 5
+  }),
+  /** 二创回元散:灵气线内插于回灵丹(五成)与灵乳(满额)之间 */
+  p('p_huiyuan', '回元散', 'excellent', 1, '回复七成灵气,散修赶路的常备之物', {
+    instant: { qiPct: 0.7 },
+    recipe: { herb: 12, stoneBase: 24 },
+    alchemyLevel: 3
   }),
   /** 灵乳:一口回满,照法则 F 入可炼线;定价约为回灵丹单位灵气成本的两倍 */
   p(
@@ -146,6 +164,12 @@ export const PILLS: PillDef[] = [
     instant: { expSecs: 1800 },
     recipe: { herb: 47, stoneBase: 100 },
     alchemyLevel: 6
+  }),
+  /** 二创问心丹:悟道线内插于悟道丹(+20)之下,结丹前问心之用 */
+  p('p_wenxin', '问心丹', 'spirit', 2, '服之心湖澄澈,悟道点 +12', {
+    instant: { wudao: 12 },
+    recipe: { herb: 34, stoneBase: 68 },
+    alchemyLevel: 5
   }),
   p('p_wudaodan', '悟道丹', 'profound', 3, '服之如聆道音,悟道点 +20', {
     instant: { wudao: 20 },
