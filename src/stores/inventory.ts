@@ -8,6 +8,13 @@ import { resolveEquipStats } from '@/core/equipGen'
 import { mergeMods } from '@/core/statsCalc'
 import { useLoreStore } from '@/stores/lore'
 import { ARTIFACT_MAX_LEVEL, ARTIFACT_MAX_SLOTS, artifactDef, artifactValue } from '@/data/artifacts'
+import {
+  BENMING_MAX_GRADE,
+  BENMING_MAX_WARMTH,
+  BENMING_SWAP_COOLDOWN_MS,
+  BENMING_SWAP_WARMTH_KEEP,
+  benmingMods
+} from '@/data/benming'
 import { BAG_CAPACITY, EQUIP_AFFIX_HARD_CAP } from '@/data/constants'
 import { EQUIP_LEVEL_SANITIZE_CAP } from '@/data/buildings'
 import { EQUIP_COUNTER_MAX } from '@/data/constants'
@@ -38,6 +45,16 @@ export const useInventoryStore = defineStore(
     const artifacts = ref<ArtifactOwned[]>([])
     /** 已祭炼的法宝(元婴起可佩两件) */
     const equippedArtifacts = ref<string[]>([])
+    /** 本命法宝(二创):认主的法宝 id,未认主为 null;老档无此字段走默认 */
+    const benmingId = ref<string | null>(null)
+    /** 本命温养点数(随身 1 分钟 1 点,十层封顶) */
+    const benmingWarmth = ref(0)
+    /** 本命祭炼升阶(0..3) */
+    const benmingGrade = ref(0)
+    /** 上次换本命时刻(冷却判据) */
+    const benmingSwapAt = ref(0)
+    /** 境界镜像(剑阵档位判据;由引擎/服务同步,免 inventory 与 player 成环) */
+    const benmingMajor = ref(0)
 
     /**
      * 存档修复:行囊/丹药/法宝坏形会让装备合计与图鉴渲染期抛错。
@@ -215,6 +232,17 @@ export const useInventoryStore = defineStore(
       equippedArtifacts.value = [...new Set(asStringArray(equippedArtifacts.value))]
         .filter(id => ownedArtifactIds.has(id))
         .slice(0, ARTIFACT_MAX_SLOTS)
+      // 本命:认主件须在库,温养/升阶夹回界内,坏值归零不清法宝本身
+      benmingId.value =
+        typeof benmingId.value === 'string' && ownedArtifactIds.has(benmingId.value) ? benmingId.value : null
+      benmingWarmth.value = benmingId.value
+        ? asFiniteNumber(benmingWarmth.value, 0, 0, BENMING_MAX_WARMTH)
+        : 0
+      benmingGrade.value = benmingId.value
+        ? Math.floor(asFiniteNumber(benmingGrade.value, 0, 0, BENMING_MAX_GRADE))
+        : 0
+      benmingSwapAt.value = asFiniteNumber(benmingSwapAt.value, 0, 0, 4102444800000)
+      benmingMajor.value = Math.floor(asFiniteNumber(benmingMajor.value, 0, 0, 20))
     }
 
     const equippedUids = computed(() => new Set(Object.values(equipped.value).filter(Boolean) as string[]))
@@ -272,6 +300,10 @@ export const useInventoryStore = defineStore(
         if (!def) continue
         // 与背包卡片、图鉴、战斗同源:artifactValue
         sources.push(artifactValue(def, art.level).passive)
+        // 本命随身才温养作数:温养/升阶放大 + 剑阵(data/benming 单源)
+        if (art.defId === benmingId.value) {
+          sources.push(benmingMods(def, art.level, benmingWarmth.value, benmingGrade.value, benmingMajor.value))
+        }
       }
       return mergeMods(sources)
     })
@@ -402,6 +434,45 @@ export const useInventoryStore = defineStore(
       return 'replaced'
     }
 
+    /** 认主/换本命(境界与冷却由 core/benming 服务把关);换主温养散去大半、升阶归零 */
+    function bindBenming(defId: string, nowMs: number): boolean {
+      if (!artifactDef(defId) || !artifacts.value.some(a => a.defId === defId)) return false
+      if (benmingId.value === defId) return false
+      if (benmingId.value) {
+        benmingWarmth.value = Math.floor(benmingWarmth.value * BENMING_SWAP_WARMTH_KEEP)
+        benmingGrade.value = 0
+        benmingSwapAt.value = nowMs
+      }
+      benmingId.value = defId
+      return true
+    }
+
+    function benmingSwapCooldownLeft(nowMs: number): number {
+      if (!benmingId.value || !benmingSwapAt.value) return 0
+      return Math.max(0, benmingSwapAt.value + BENMING_SWAP_COOLDOWN_MS - nowMs)
+    }
+
+    /** 温养累积:本命随身才涨(在线心跳/离线结算同调此口) */
+    function gainBenmingWarmth(minutes: number): void {
+      if (!benmingId.value || !Number.isFinite(minutes) || minutes <= 0) return
+      if (!currentArtifacts.value.some(a => a.defId === benmingId.value)) return
+      benmingWarmth.value = Math.min(BENMING_MAX_WARMTH, benmingWarmth.value + minutes)
+    }
+
+    function gradeUpBenming(): boolean {
+      if (!benmingId.value || benmingGrade.value >= BENMING_MAX_GRADE) return false
+      benmingGrade.value += 1
+      return true
+    }
+
+    /** 轮回清除本命(法宝本身亦清,见 core/reincarnation) */
+    function clearBenming(): void {
+      benmingId.value = null
+      benmingWarmth.value = 0
+      benmingGrade.value = 0
+      benmingSwapAt.value = 0
+    }
+
     return {
       items,
       equipped,
@@ -426,6 +497,16 @@ export const useInventoryStore = defineStore(
       addArtifact,
       levelUpArtifact,
       toggleArtifact,
+      benmingId,
+      benmingWarmth,
+      benmingGrade,
+      benmingSwapAt,
+      benmingMajor,
+      bindBenming,
+      benmingSwapCooldownLeft,
+      gainBenmingWarmth,
+      gradeUpBenming,
+      clearBenming,
       sanitize
     }
   },

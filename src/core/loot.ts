@@ -244,7 +244,9 @@ export const ARTIFACT_NEAR_BONUS = 4
 export function artifactDropWeight(def: ArtifactDef, tier: number): number {
   const qualityWeight = 100 / (1 + qualityDef(def.quality).rank * 1.5)
   const distance = Math.max(0, tier - def.fromTier)
-  return qualityWeight * (1 + ARTIFACT_NEAR_BONUS * Math.max(0, ARTIFACT_NEAR_WINDOW - distance))
+  // 可锻造法宝(二创)掉落权重减半:确定获取线在炼器台,不稀释高界掉落池
+  const craftableFactor = def.craftable ? 0.5 : 1
+  return qualityWeight * craftableFactor * (1 + ARTIFACT_NEAR_BONUS * Math.max(0, ARTIFACT_NEAR_WINDOW - distance))
 }
 
 /** 随机一件玩家层级可及的法宝(权重见 artifactDropWeight) */

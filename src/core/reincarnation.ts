@@ -227,6 +227,7 @@ export async function confirmReincarnation(chosenTalentId: string | null, chosen
   inventory.pills = {}
   inventory.artifacts = []
   inventory.equippedArtifacts = []
+  inventory.clearBenming()
   const stage = stageAt(view.insightAfter)
   const heritages = player.reincarnation.heritage
   cultivation.learned = carryGongfa(cultivation.learned, stage.keepOneGongfa, keepsAllGongfa(heritages))

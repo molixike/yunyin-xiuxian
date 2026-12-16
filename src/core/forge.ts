@@ -2,10 +2,11 @@
 import type { ArtifactDef, EquipmentInstance, GNum } from '@/types'
 import { qualityDef } from '@/data/qualities'
 import { equipmentTemplate } from '@/data/equipment'
-import { artifactDef, ARTIFACT_MAX_LEVEL, ARTIFACT_UP_STONE_TIER, ARTIFACT_UP_WUDAO_BASE } from '@/data/artifacts'
+import { artifactDef, artifactSlotsFor, ARTIFACT_MAX_LEVEL, ARTIFACT_UP_STONE_TIER, ARTIFACT_UP_WUDAO_BASE } from '@/data/artifacts'
+import { BENMING_UNLOCK_MAJOR, benmingGradeCost } from '@/data/benming'
 import { EQUIP_MAX_LEVEL_BASE } from '@/data/constants'
 import { stoneByTier, upgradeCost } from './formulas'
-import { add, gnZero, isZero, subClamp } from '@/utils/gnum'
+import { add, gn, gnZero, isZero, mulN, subClamp } from '@/utils/gnum'
 import { formatGN, formatGap } from '@/utils/format'
 import {
   artifactBatchDoneToast,
@@ -24,7 +25,7 @@ import {
 import { salvageOf, salvageRefundPhrase } from './salvage'
 import { playSfx } from './audio'
 import { modOf } from './statsCalc'
-import { track } from './progress'
+import { collect, track } from './progress'
 import { noteSmithingUsed } from './loreService'
 import { usePlayerStore } from '@/stores/player'
 import { useResourcesStore } from '@/stores/resources'
@@ -403,4 +404,133 @@ export function upgradeArtifactBatch(defId: string): number {
     complete ? 'success' : 'warn'
   )
   return done
+}
+
+/** 二创法宝锻造耗材:玄铁/器灵尘/灵石随层级与品阶走;不可锻造返回 null */
+export function artifactCraftCost(defId: string): { ore: number; dust: number; stone: GNum } | null {
+  const def = artifactDef(defId)
+  if (!def?.craftable) return null
+  const rank = qualityDef(def.quality).rank
+  return {
+    ore: 10 + def.fromTier * 2 + rank * 10,
+    dust: 5 + def.fromTier + rank * 5,
+    stone: stoneByTier(def.fromTier, 2 + rank)
+  }
+}
+
+/** 炼器台锻造二创法宝(确定获取线;历练掉落池照常) */
+export function craftArtifact(defId: string): boolean {
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const def = artifactDef(defId)
+  const cost = artifactCraftCost(defId)
+  if (!def || !cost || inventory.artifacts.some(a => a.defId === defId)) return false
+  if (!resources.hasSmall('ore', cost.ore)) {
+    playSfx('warn')
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasSmall('dust', cost.dust)) {
+    playSfx('warn')
+    ui.toast(`器灵尘尚差 ${cost.dust - resources.dust}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    playSfx('warn')
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendSmall('dust', cost.dust)
+  resources.spendStone(cost.stone)
+  inventory.addArtifact(defId)
+  collect('artifact', defId)
+  playSfx('success')
+  ui.toast(`锻成${def.name}`, 'success')
+  return true
+}
+
+/** 本命法宝(二创):认主/换主/祭炼升阶把关与扣费 */
+export type BenmingBindResult = 'bound' | 'swapped' | 'locked' | 'cooldown' | 'rejected'
+
+/** 认主/换本命:金丹起;换主有三日冷却,温养散去大半(见 stores/inventory.bindBenming) */
+export function bindBenming(defId: string, nowMs = Date.now()): BenmingBindResult {
+  const inventory = useInventoryStore()
+  const player = usePlayerStore()
+  const ui = useUiStore()
+  const def = artifactDef(defId)
+  if (!def || !inventory.artifacts.some(a => a.defId === defId)) return 'rejected'
+  if (player.major < BENMING_UNLOCK_MAJOR) {
+    playSfx('warn')
+    ui.toast('金丹境认主', 'warn')
+    return 'locked'
+  }
+  if (inventory.benmingId && inventory.benmingId !== defId && inventory.benmingSwapCooldownLeft(nowMs) > 0) {
+    playSfx('warn')
+    ui.toast('换主冷却中', 'warn')
+    return 'cooldown'
+  }
+  const swapping = !!inventory.benmingId
+  inventory.benmingMajor = player.major
+  if (!inventory.bindBenming(defId, nowMs)) return 'rejected'
+  // 认主即随身:不在祭炼位则祭上(槽满替下最早一件,同 toggleArtifact 口径)
+  if (!inventory.equippedArtifacts.includes(defId)) {
+    inventory.toggleArtifact(defId, artifactSlotsFor(player.major))
+  }
+  playSfx('success')
+  ui.toast(swapping ? '本命已换' : '认主成功', 'success')
+  return swapping ? 'swapped' : 'bound'
+}
+
+/** 祭炼升阶耗费(灵石按法宝层级折算,与祭炼重数同尺量级) */
+export function benmingGradeCostNow(): { ore: number; dust: number; stone: ReturnType<typeof gn> } | null {
+  const inventory = useInventoryStore()
+  if (!inventory.benmingId) return null
+  const def = artifactDef(inventory.benmingId)
+  if (!def) return null
+  const cost = benmingGradeCost(def, inventory.benmingGrade)
+  if (!cost) return null
+  return { ore: cost.ore, dust: cost.dust, stone: mulN(gn(500), cost.stoneTier * cost.stoneTier) }
+}
+
+export function gradeUpBenming(): boolean {
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const cost = benmingGradeCostNow()
+  if (!cost) {
+    playSfx('warn')
+    ui.toast(inventory.benmingId ? '祭炼已满' : '未认本命', 'warn')
+    return false
+  }
+  if (!resources.hasSmall('ore', cost.ore)) {
+    playSfx('warn')
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasSmall('dust', cost.dust)) {
+    playSfx('warn')
+    ui.toast(`器灵尘尚差 ${cost.dust - resources.dust}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    playSfx('warn')
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendSmall('dust', cost.dust)
+  resources.spendStone(cost.stone)
+  inventory.gradeUpBenming()
+  playSfx('success')
+  ui.toast('祭炼升阶', 'success')
+  return true
+}
+
+/** 本命温养心跳(引擎每 tick 调;离线结算在 offline 同口径) */
+export function tickBenmingWarmth(dtMinutes: number): void {
+  const inventory = useInventoryStore()
+  inventory.benmingMajor = usePlayerStore().major
+  inventory.gainBenmingWarmth(dtMinutes)
 }

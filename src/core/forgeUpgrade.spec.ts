@@ -10,7 +10,21 @@ import { ACHIEVEMENTS } from '@/data/achievements'
 import { MAIN_QUESTS } from '@/data/quests'
 import { add, gn, sub, toNum } from '@/utils/gnum'
 import { upgradeCost } from './formulas'
-import { equipLevelCap, equipUpgradeCost, upgradeBatchPlan, upgradeEquipment, upgradeEquipmentBatch, upgradeShortfall } from './forge'
+import {
+  artifactCraftCost,
+  bindBenming,
+  craftArtifact,
+  equipLevelCap,
+  equipUpgradeCost,
+  gradeUpBenming,
+  upgradeBatchPlan,
+  upgradeEquipment,
+  upgradeEquipmentBatch,
+  upgradeShortfall
+} from './forge'
+import { ARTIFACTS, artifactDef } from '@/data/artifacts'
+import { BENMING_MAX_WARMTH, benmingAmplify, benmingMods, benmingWarmthLayer, swordArrayCount } from '@/data/benming'
+import { usePlayerStore } from '@/stores/player'
 
 /** 夹具:凡品 rank 0,upgradeCost 只吃 level/tier,折扣恒 0 */
 function mk(uid: string, level: number): EquipmentInstance {
@@ -234,5 +248,139 @@ describe('强化 · 材料差额钳制', () => {
     r.dust = 100
     expect(upgradeShortfall({ dust: 50, stone: { m: 1, e: 0 } }).dust, '多于所需应为 0').toBe(0)
     expect(upgradeShortfall({ dust: 500, stone: { m: 1, e: 0 } }).dust, '少于所需应为差值').toBe(400)
+  })
+})
+
+describe('本命法宝', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('金丹前不可认主,金丹起认主即随身', () => {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    inv.addArtifact('af_qingming_jian', false)
+    player.major = 1
+    expect(bindBenming('af_qingming_jian')).toBe('locked')
+    expect(inv.benmingId).toBeNull()
+    player.major = 2
+    expect(bindBenming('af_qingming_jian')).toBe('bound')
+    expect(inv.benmingId).toBe('af_qingming_jian')
+    expect(inv.equippedArtifacts).toContain('af_qingming_jian')
+  })
+
+  it('温养只在随身时累积,十层封顶,加成封顶', () => {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    player.major = 2
+    inv.addArtifact('af_qingming_jian', false)
+    bindBenming('af_qingming_jian')
+    inv.gainBenmingWarmth(250)
+    expect(benmingWarmthLayer(inv.benmingWarmth)).toBe(2)
+    inv.toggleArtifact('af_qingming_jian', 1)
+    inv.gainBenmingWarmth(250)
+    expect(inv.benmingWarmth).toBe(250)
+    inv.toggleArtifact('af_qingming_jian', 1)
+    inv.gainBenmingWarmth(100000)
+    expect(inv.benmingWarmth).toBe(BENMING_MAX_WARMTH)
+    expect(benmingAmplify(inv.benmingWarmth, 3)).toBeCloseTo(0.25)
+  })
+
+  it('剑阵三档:境界与温养层双门槛,非剑类不成阵', () => {
+    const sword = artifactDef('af_qingming_jian')!
+    const shield = artifactDef('af_xuangui_neijia')!
+    expect(swordArrayCount(sword, 2, 299)).toBe(0)
+    expect(swordArrayCount(sword, 2, 300)).toBe(12)
+    expect(swordArrayCount(sword, 3, 600)).toBe(24)
+    expect(swordArrayCount(sword, 4, 900)).toBe(36)
+    expect(swordArrayCount(sword, 2, 1000)).toBe(12)
+    expect(swordArrayCount(shield, 4, 1000)).toBe(0)
+    const mods = benmingMods(sword, 0, 900, 0, 4)
+    expect(mods.attackPct ?? 0).toBeGreaterThan(0.1)
+    expect(mods.critRate ?? 0).toBeGreaterThanOrEqual(0.04)
+  })
+
+  it('换本命:冷却内拒绝,冷却后温养散去大半升阶归零', () => {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    player.major = 3
+    inv.addArtifact('af_qingming_jian', false)
+    inv.addArtifact('af_xuangui_neijia', false)
+    const t0 = 1_000_000_000
+    expect(bindBenming('af_qingming_jian', t0)).toBe('bound')
+    inv.benmingWarmth = 800
+    inv.benmingGrade = 2
+    expect(bindBenming('af_xuangui_neijia', t0 + 1000)).toBe('swapped')
+    expect(inv.benmingWarmth).toBe(200)
+    expect(inv.benmingGrade).toBe(0)
+    expect(bindBenming('af_qingming_jian', t0 + 2000)).toBe('cooldown')
+    expect(inv.benmingId).toBe('af_xuangui_neijia')
+  })
+
+  it('祭炼升阶扣玄铁/器灵尘/灵石,满三阶止', () => {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    const res = useResourcesStore()
+    player.major = 2
+    inv.addArtifact('af_qingming_jian', false)
+    bindBenming('af_qingming_jian')
+    expect(gradeUpBenming()).toBe(false)
+    res.addSmall('ore', 1000)
+    res.addSmall('dust', 1000)
+    res.addStone(gn(1e12))
+    expect(gradeUpBenming()).toBe(true)
+    expect(inv.benmingGrade).toBe(1)
+    expect(gradeUpBenming()).toBe(true)
+    expect(gradeUpBenming()).toBe(true)
+    expect(gradeUpBenming()).toBe(false)
+    expect(inv.benmingGrade).toBe(3)
+  })
+
+  it('老档兼容:无本命字段走默认,坏值 sanitize 归零不清法宝', () => {
+    const inv = useInventoryStore()
+    expect(inv.benmingId).toBeNull()
+    inv.addArtifact('af_qingming_jian')
+    inv.benmingId = 'af_not_exist'
+    inv.benmingWarmth = 1e300
+    inv.benmingGrade = 99
+    inv.sanitize()
+    expect(inv.benmingId).toBeNull()
+    expect(inv.benmingWarmth).toBe(0)
+    expect(inv.benmingGrade).toBe(0)
+    expect(inv.artifacts.some(a => a.defId === 'af_qingming_jian')).toBe(true)
+  })
+
+  it('轮回清除本命', () => {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    player.major = 2
+    inv.addArtifact('af_qingming_jian', false)
+    bindBenming('af_qingming_jian')
+    inv.clearBenming()
+    expect(inv.benmingId).toBeNull()
+    expect(inv.benmingWarmth).toBe(0)
+  })
+
+  it('二创法宝可锻造:扣料入囊,重复锻造拒绝,老法宝不可锻造', () => {
+    const inv = useInventoryStore()
+    const res = useResourcesStore()
+    expect(artifactCraftCost('af_muyu')).toBeNull()
+    expect(craftArtifact('af_qingming_jian')).toBe(false)
+    res.addSmall('ore', 1000)
+    res.addSmall('dust', 1000)
+    res.addStone(gn(1e12))
+    expect(craftArtifact('af_qingming_jian')).toBe(true)
+    expect(inv.artifacts.some(a => a.defId === 'af_qingming_jian')).toBe(true)
+    expect(craftArtifact('af_qingming_jian')).toBe(false)
+  })
+
+  it('法宝扩充:76 件,二创可锻造 17 件,攻防遁困辅齐全', () => {
+    expect(ARTIFACTS.length).toBe(76)
+    const craftable = ARTIFACTS.filter(a => a.craftable)
+    expect(craftable.length).toBe(17)
+    const kinds = new Set(craftable.map(a => a.kind))
+    for (const k of ['sword', 'puppet', 'array', 'talisman', 'armor', 'escape', 'spirit', 'support']) {
+      expect(kinds.has(k as never)).toBe(true)
+    }
   })
 })

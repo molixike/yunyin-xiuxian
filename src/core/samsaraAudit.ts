@@ -72,7 +72,7 @@ export const HERITAGE: HeritageRow[] = [
     id: 'artifacts',
     name: '法宝',
     mode: 'reset',
-    detail: 'artifacts = [] 且 equippedArtifacts = []',
+    detail: 'artifacts = [] 且 equippedArtifacts = [],本命认主/温养/升阶一并散去',
     brief: '持有与已祭清空',
     kind: 'state',
     power: 'high',

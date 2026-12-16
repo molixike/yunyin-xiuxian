@@ -10,6 +10,7 @@ import { useCultivationStore } from '@/stores/cultivation'
 import { useAdventureStore } from '@/stores/adventure'
 import { useUiStore } from '@/stores/ui'
 import { tickExploration, stopExploration } from './exploration'
+import { tickBenmingWarmth } from './forge'
 import { settleOffline, sanitizeOfflineInputs } from './offline'
 import { checkStateAchievements, rolloverDailyIfNeeded } from './progress'
 import { mayTriggerEnlightenment, mayTriggerCaveEvent } from './earlyGameService'
@@ -173,6 +174,7 @@ class GameEngine {
       } else {
         cultivation.pruneBuffs(now)
       }
+      tickBenmingWarmth(dt / 60) // 本命温养:随身时长累积(离线结算同口径)
       tickExploration(now)
       mayTriggerEnlightenment()
       settleSuppressedRegions(dt)

@@ -277,9 +277,15 @@ export type ArtifactEffect =
   /** 吸命:造成伤害,并把其中 healPct 回补自身 */
   | { type: 'drain'; mult: number; healPct: number }
 
+export type ArtifactKind = 'sword' | 'puppet' | 'array' | 'talisman' | 'armor' | 'escape' | 'spirit' | 'support'
+
 export interface ArtifactDef {
   id: string
   name: string
+  /** 二创法宝类别(攻/防/遁/困/辅的细目);老法宝可缺省,剑类供本命剑阵判定 */
+  kind?: ArtifactKind
+  /** 可在炼器台锻造(二创新增法宝的确定获取线;掉落池照常) */
+  craftable?: boolean
   /** 风味一句,口径为凡品零重基线(见 data/artifacts.artifactValue) */
   desc: string
   icon: string

@@ -130,6 +130,9 @@ export function settleOffline(nowMs: number): OfflineSummary | null {
   if (dtSec < 1) return null
 
   const capSec = Math.min(dtSec, dongfu.offlineCapHours * 3600)
+  // 本命温养离线同涨(按封顶时长,不吃离线效率折扣:温养是时间不是收益)
+  inventory.benmingMajor = player.major
+  inventory.gainBenmingWarmth(capSec / 60)
   const effSec = capSec * OFFLINE_EFFICIENCY
   const notes: string[] = []
   const equipmentGained: OfflineSummary['equipment'] = []

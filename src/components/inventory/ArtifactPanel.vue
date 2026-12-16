@@ -18,6 +18,31 @@
   <p class="mt-1 px-1 text-[10px] text-ink-faint">
     祭炼一重,被动与神通通常各强 {{ formatPercent(ARTIFACT_LEVEL_BONUS) }} · 至多 {{ cnNumber(ARTIFACT_MAX_LEVEL) }}重
   </p>
+  <!-- 本命法宝(二创):金丹认主,随身温养,祭炼升阶;剑类另有剑阵 -->
+  <div class="mt-2 rounded-md border border-gold-ink/30 bg-gold-ink/5 px-3 py-2">
+    <div class="flex items-center gap-2">
+      <span class="font-kai text-[12px] text-gold-ink">本命</span>
+      <span v-if="benmingDef" class="text-[12px]">{{ benmingDef.name }}</span>
+      <span v-else class="text-[11px] text-ink-faint">{{ player.major >= BENMING_UNLOCK_MAJOR ? '未认主' : '金丹境认主' }}</span>
+      <span v-if="benmingDef" class="ml-auto text-[10px] text-ink-faint tabular">
+        温养 {{ benmingLayer }}/{{ BENMING_MAX_WARMTH_LAYER }} 层 · {{ BENMING_GRADE_NAMES[inventory.benmingGrade] }}
+        <template v-if="swordCount"> · 剑阵 {{ swordCount }} 口</template>
+      </span>
+    </div>
+    <div v-if="benmingDef" class="mt-1.5 flex items-center gap-2">
+      <div class="h-1.5 grow rounded-full bg-ink/6">
+        <div class="h-full rounded-full bg-gold-ink/80" :style="{ width: `${(inventory.benmingWarmth / BENMING_MAX_WARMTH) * 100}%` }" />
+      </div>
+      <button
+        class="btn-ghost shrink-0 !px-2.5 !py-1 !text-[11px] tabular"
+        :disabled="!gradeCost"
+        @click="gradeUpBenming()"
+      >
+        <template v-if="gradeCost">祭炼升阶(玄铁 {{ gradeCost.ore }} · 尘 {{ gradeCost.dust }} · 灵石 {{ formatGN(gradeCost.stone) }})</template>
+        <template v-else>祭炼已满</template>
+      </button>
+    </div>
+  </div>
   <div v-if="artifactRows.length" class="mt-2 space-y-2.5">
     <!-- 底色固定 6%,不随档加深:密卡深底会压低正文对比度;档位线索交给边框与角章 -->
     <div
@@ -129,6 +154,15 @@
           <template v-else>已至上限</template>
         </button>
       </div>
+      <button
+        v-if="inventory.benmingId !== row.def.id"
+        class="btn-ghost mt-2 w-full !py-1 !text-[11px]"
+        :disabled="player.major < BENMING_UNLOCK_MAJOR"
+        @click="bindBenming(row.def.id)"
+      >
+        {{ player.major < BENMING_UNLOCK_MAJOR ? '金丹境认主' : inventory.benmingId ? '换为本命' : '认主本命' }}
+      </button>
+      <p v-else class="mt-2 text-center text-[11px] text-gold-ink">本命法宝</p>
       <!-- 缺料就地报缺口,不靠 hover -->
       <p v-if="row.upCost && row.short?.short" class="mt-1 text-right text-[10px] leading-relaxed text-cinnabar tabular">
         {{ artifactShortText(row.short) }}
@@ -153,6 +187,22 @@
           <button class="btn-seal shrink-0 !px-2.5 !py-2 !text-[11px]" @click="runArtifactBatch(row.def.id)">连 炼</button>
         </template>
       </div>
+    </div>
+  </div>
+  <!-- 未得的可锻造法宝(二创):炼器台确定获取线 -->
+  <div v-if="craftableRows.length" class="mt-3 space-y-2">
+    <p class="px-1 text-[11px] text-ink-soft">炼器锻造</p>
+    <div
+      v-for="row in craftableRows"
+      :key="row.def.id"
+      class="flex items-center gap-2 rounded-md border border-ink/10 px-3 py-2"
+    >
+      <GameIcon :name="row.def.icon" :size="16" :style="{ color: qualityDef(row.def.quality).color }" />
+      <span class="font-kai text-[13px]">{{ row.def.name }}</span>
+      <QualityTag :quality="row.def.quality" />
+      <button class="btn-ghost ml-auto shrink-0 !px-2.5 !py-1 !text-[11px] tabular" @click="craftArtifact(row.def.id)">
+        锻造(玄铁 {{ row.cost.ore }} · 尘 {{ row.cost.dust }} · 灵石 {{ formatGN(row.cost.stone) }})
+      </button>
     </div>
   </div>
   <!-- 空态与名号/灵兽册同一套:哑印 + 楷体标签 -->
@@ -184,7 +234,27 @@ import {
   ARTIFACT_SLOT_UNLOCK_MAJOR,
   artifactSlotsFor
 } from '@/data/artifacts'
-import { artifactBatchPlan, artifactShortfall, artifactUpCost, upgradeArtifact, upgradeArtifactBatch } from '@/core/forge'
+import {
+  artifactBatchPlan,
+  benmingGradeCostNow,
+  bindBenming,
+  artifactCraftCost,
+  artifactShortfall,
+  artifactUpCost,
+  craftArtifact,
+  gradeUpBenming,
+  upgradeArtifact,
+  upgradeArtifactBatch
+} from '@/core/forge'
+import {
+  BENMING_GRADE_NAMES,
+  BENMING_MAX_WARMTH,
+  BENMING_MAX_WARMTH_LAYER,
+  BENMING_UNLOCK_MAJOR,
+  benmingWarmthLayer,
+  swordArrayCount
+} from '@/data/benming'
+import { ARTIFACTS } from '@/data/artifacts'
 import { STAT_NAMES, statCaveat, statModPhrase } from '@/data/statNames'
 import { artifactSlotReplacedToast, artifactToggleToast } from '@/ui/inventoryText'
 import { artifactCapToast } from '@/ui/forgeText'
@@ -206,6 +276,18 @@ const player = usePlayerStore()
 const ui = useUiStore()
 
 const artifactSlots = computed(() => artifactSlotsFor(player.major))
+const benmingDef = computed(() => (inventory.benmingId ? artifactDef(inventory.benmingId) : undefined))
+const benmingLayer = computed(() => benmingWarmthLayer(inventory.benmingWarmth))
+const swordCount = computed(() =>
+  benmingDef.value ? swordArrayCount(benmingDef.value, player.major, inventory.benmingWarmth) : 0
+)
+const gradeCost = computed(() => benmingGradeCostNow())
+const craftableRows = computed(() =>
+  ARTIFACTS.filter(d => d.craftable && !inventory.artifacts.some(a => a.defId === d.id)).map(def => ({
+    def,
+    cost: artifactCraftCost(def.id)!
+  }))
+)
 /** 逐槽视图按佩带顺序,不按品质:第一格最先让位,须与替下判据(store 的 slice(1))同序 */
 const artifactSlotRows = computed(() =>
   artifactSlotViews(inventory.equippedArtifacts, inventory.artifacts, artifactSlots.value)

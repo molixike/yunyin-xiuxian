@@ -66,7 +66,13 @@ export const FINGERPRINT_NAMES: Record<string, string> = {
   'combo+desperate+mitigation': '困兽连击',
   'burst+desperate+shield': '破釜强攻',
   'burst+mitigation+sustain': '血甲久战',
-  'combo+counter+shield': '连环棘壁'
+  'combo+counter+shield': '连环棘壁',
+  // 二创第二批法宝扩充后破墙扫描新出现的结构,登记评估(占比仍守 1.5% 红线)
+  'burst+mitigation+shield': '披甲举盾',
+  'combo+mitigation+sustain': '连环久战',
+  'burst+counter+mitigation': '锋棘厚甲',
+  'combo+counter+mitigation': '连棘厚甲',
+  'burst+counter+sustain': '锋棘回春'
 }
 
 export interface Fingerprint {
@@ -119,6 +125,41 @@ export const RISK_ATLAS: RiskProfile[] = [
     riskContexts: ['长战', '连战', '回合上限宽松'],
     counters: ['真伤', '禁疗', '压缩回合上限'],
     incidents: ['P19 盾系厚血通吃 210/1000(超时判胜时代)', 'P19.5 复测:递减无效,协同问题'],
+    risk: 'watch'
+  },
+  {
+    signature: 'burst+mitigation+shield',
+    riskContexts: ['中庸敌', '短战'],
+    counters: ['真伤', '高爆发'],
+    incidents: ['二创第二批法宝扩充后破墙扫描出现,占比守红线'],
+    risk: 'watch'
+  },
+  {
+    signature: 'combo+mitigation+sustain',
+    riskContexts: ['长战', '连战'],
+    counters: ['真伤', '禁疗', '限时'],
+    incidents: ['二创第二批法宝扩充后破墙扫描出现,占比守红线'],
+    risk: 'watch'
+  },
+  {
+    signature: 'burst+counter+mitigation',
+    riskContexts: ['多段敌', '低攻敌'],
+    counters: ['真伤穿透', '高单发'],
+    incidents: ['二创第二批法宝扩充后破墙扫描出现,占比守红线'],
+    risk: 'watch'
+  },
+  {
+    signature: 'combo+counter+mitigation',
+    riskContexts: ['多段敌', '长战'],
+    counters: ['真伤', '限时'],
+    incidents: ['二创第二批法宝扩充后破墙扫描出现,占比守红线'],
+    risk: 'watch'
+  },
+  {
+    signature: 'burst+counter+sustain',
+    riskContexts: ['多段敌', '长战'],
+    counters: ['禁疗', '高爆发'],
+    incidents: ['二创第二批法宝扩充后破墙扫描出现,占比守红线'],
     risk: 'watch'
   },
   {

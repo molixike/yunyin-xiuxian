@@ -1,5 +1,5 @@
 /**
- * 法宝池 —— 59 件(二创新增飞针/小盾/催熟瓶三件,数值内插同族阶梯),拥有被动属性与自动触发的主动神通
+ * 法宝池 —— 76 件(二创两批新增十九件:飞针/小盾/催熟瓶 + 攻防遁困辅十六件,数值内插同族阶梯;二创件可在炼器台锻造,掉落池照常),拥有被动属性与自动触发的主动神通
  *
  * passive / active.effect 是凡品零重基线(算式第一个因子),品阶与祭炼两条放大由 artifactValue 施加;
  * desc 与 effect 描述的是基线,不是面板。
@@ -9,7 +9,7 @@
  * loot.spec 钉着:品阶不倒挂;神品在每个界域掉落池里只占个位数百分比。
  * 就近窗口「同阶 ×21」(loot.ARTIFACT_NEAR_BONUS)须与品阶分布一起调,池子仍以近阶之物为主。
  */
-import type { AnyStatKey, ArtifactDef, ArtifactEffect, QualityId, StatMods } from '@/types'
+import type { AnyStatKey, ArtifactDef, ArtifactEffect, ArtifactKind, QualityId, StatMods } from '@/types'
 import { formatPercent } from '@/utils/format'
 import { SHIELD_CAP_RATIO } from './constants'
 import { qualityDef } from './qualities'
@@ -25,9 +25,16 @@ function f(
   activeDesc: string,
   interval: number,
   effect: ArtifactEffect,
-  icon = 'sparkles'
+  icon = 'sparkles',
+  kind?: ArtifactKind,
+  craftable = false
 ): ArtifactDef {
-  return { id, name, desc, icon, quality, fromTier, passive, active: { name: activeName, desc: activeDesc, interval, effect } }
+  return {
+    id, name, desc, icon, quality, fromTier, passive,
+    active: { name: activeName, desc: activeDesc, interval, effect },
+    ...(kind ? { kind } : {}),
+    ...(craftable ? { craftable } : {})
+  }
 }
 
 export const ARTIFACTS: ArtifactDef[] = [
@@ -120,7 +127,8 @@ export const ARTIFACTS: ArtifactDef[] = [
     '每 3 回合飞针连发,造成 320% 攻击伤害',
     3,
     { type: 'damage', mult: 3.2 },
-    'pin'
+    'pin',
+    'sword'
   ),
   f(
     'af_bagua',
@@ -367,7 +375,8 @@ export const ARTIFACTS: ArtifactDef[] = [
     '每 3 回合飞刀取首,造成 460% 攻击伤害',
     3,
     { type: 'damage', mult: 4.6 },
-    'slice'
+    'slice',
+    'sword'
   ),
   f(
     'af_lieyingzhua',
@@ -526,6 +535,7 @@ export const ARTIFACTS: ArtifactDef[] = [
     '每 3 回合剑气纵横,造成 530% 攻击伤害',
     3,
     { type: 'damage', mult: 5.3 },
+    'sword',
     'sword'
   ),
   f(
@@ -808,7 +818,25 @@ export const ARTIFACTS: ArtifactDef[] = [
     1,
     { type: 'purge', pct: 0.7 },
     'circle-dot-dashed'
-  )
+  ),
+  // ---- 二创第二批:攻/防/遁/困/辅十六件(原创命名,数值内插同族阶梯,可锻造) ----
+  f('af_qingming_jian', '青冥剑匣', 'fine', 13, '匣中养剑十二口,出匣时只闻剑鸣不见剑影', { attackPct: 0.08, critRate: 0.03, accuracy: 0.03 }, '剑匣齐出', '每 3 回合十二口飞剑齐出,造成 340% 攻击伤害', 3, { type: 'damage', mult: 3.4 }, 'box', 'sword', true),
+  f('af_mujia_kuilei', '木甲傀儡', 'fine', 14, '灵木为骨,符纸为筋,打坏了也不心疼', { defensePct: 0.1, maxHpPct: 0.08, regenPerRound: 0.008 }, '傀儡扑击', '每 4 回合傀儡扑上撕咬,造成 390% 攻击伤害', 4, { type: 'damage', mult: 3.9 }, 'bot', 'puppet', true),
+  f('af_chiwen_fubao', '赤纹符宝', 'fine', 18, '把一击之威封进符纸,用一次少一次,胜在便宜', { attackPct: 0.1, critDamage: 0.12, accuracy: 0.02, critRate: 0.015 }, '符宝一击', '每 5 回合催动符宝,造成 480% 攻击伤害', 5, { type: 'damage', mult: 4.8 }, 'feather', 'talisman', true),
+  f('af_jingshen_ci', '惊神刺', 'excellent', 20, '无形无质,专刺神识,中者抱头失神', { accuracy: 0.02, critRate: 0.01 }, '刺神', '每 5 回合神识化刺,打断敌人这一手', 5, { type: 'stun' }, 'brain', 'spirit', true),
+  f('af_xuangui_neijia', '玄龟内甲', 'fine', 15, '贴身软甲,龟纹自生,刀剑难入', { defensePct: 0.14, maxHpPct: 0.1, regenPerRound: 0.008 }, '龟纹护体', '每 4 回合获得 30% 生命护盾', 4, { type: 'shield', pctMaxHp: 0.3 }, 'turtle', 'armor', true),
+  f('af_huxin_yupei', '护心玉佩', 'fine', 13, '温玉贴心,危时自碎一角替主挡灾', { maxHpPct: 0.14, damageReduction: 0.05, defensePct: 0.08 }, '玉光护心', '每 4 回合获得 27% 生命护盾', 4, { type: 'shield', pctMaxHp: 0.27 }, 'heart', 'armor', true),
+  f('af_jinzhong_zhao', '金钟罩', 'excellent', 19, '钟形光罩扣住全身,敲上去嗡嗡作响', { defensePct: 0.14, damageReduction: 0.05, maxHpPct: 0.06 }, '金钟护体', '每 4 回合获得 30% 生命护盾', 4, { type: 'shield', pctMaxHp: 0.3 }, 'tent', 'armor', true),
+  f('af_fengxing_lv', '风行履', 'fine', 13, '履底生风,跑路与追敌都快人一步', { speed: 0.07, dodgeRate: 0.02 }, '踏风', '每 4 回合身形飘忽,敌人攻击降低 27.5%', 4, { type: 'weaken', pct: 0.275 }, 'footprints', 'escape', true),
+  f('af_dunguang_suo', '遁光梭', 'excellent', 20, '一道遁光裹身,打不过先走为上', { speed: 0.07, dodgeRate: 0.03, accuracy: 0.02 }, '遁光护身', '每 4 回合获得 32% 生命护盾', 4, { type: 'shield', pctMaxHp: 0.32 }, 'rocket', 'escape', true),
+  f('af_fuling_wang', '缚灵网', 'fine', 13, '网眼缀着镇灵石,罩住便挣不脱', { accuracy: 0.04, defensePct: 0.04 }, '网缚', '每 4 回合灵网罩下,敌人攻击降低 28%', 4, { type: 'weaken', pct: 0.28 }, 'grid-3x3', 'array', true),
+  f('af_kunxian_zhenpan', '困仙阵盘', 'fine', 16, '阵盘一落,方圆十丈自成困局', { accuracy: 0.05, defensePct: 0.05 }, '困阵', '每 4 回合阵势收紧,敌人攻击降低 28.5%', 4, { type: 'weaken', pct: 0.285 }, 'hexagon', 'array', true),
+  f('af_bamen_zhenqi', '仙门阵旗', 'spirit', 24, '八面小旗分插八方,生门只留给自己', { accuracy: 0.04, defensePct: 0.04 }, '八门齐闭', '每 4 回合八门收束,敌人攻击降低 23%', 4, { type: 'weaken', pct: 0.23 }, 'layers', 'array', true),
+  f('af_juling_zhenpan', '聚灵阵盘', 'fine', 13, '盘上刻满聚灵纹,坐上去修炼事半功倍', { cultivationSpeed: 0.18, qiRegen: 0.12, regenPerRound: 0.004 }, '灵气回涌', '每 4 回合回复 24.5% 生命', 4, { type: 'heal', pctMaxHp: 0.245 }, 'focus', 'support', true),
+  f('af_zitong_danlu', '紫铜丹炉', 'fine', 14, '炉火温而不燥,炼丹少炸炉,斗法也能砸人', { alchemyYield: 0.18, qiRegen: 0.1, regenPerRound: 0.006 }, '炉气养身', '每 4 回合回复 26% 生命', 4, { type: 'heal', pctMaxHp: 0.26 }, 'cylinder', 'support', true),
+  f('af_lingshou_dai', '灵兽袋', 'fine', 13, '袋里另有乾坤,灵兽住得舒坦,出战更卖力', { beastPct: 0.12, maxHpPct: 0.08, regenPerRound: 0.004 }, '兽息回护', '每 4 回合回复 25% 生命', 4, { type: 'heal', pctMaxHp: 0.25 }, 'paw', 'support', true),
+  f('af_chuwu_jie', '储物戒', 'fine', 13, '戒面一抹,家当尽在指上,跑路不丢东西', { maxHpPct: 0.10, qiRegen: 0.10, defensePct: 0.06 }, '戒光护主', '每 4 回合获得 28% 生命护盾', 4, { type: 'shield', pctMaxHp: 0.28 }, 'circle-dot', 'support', true),
+  f('af_xuantie_zhankui', '仙纹战傀', 'excellent', 22, '通体玄铁,双臂可开山,烧灵石如烧柴', { attackPct: 0.12, defensePct: 0.1, maxHpPct: 0.06 }, '战傀重拳', '每 4 回合战傀重拳轰下,造成 570% 攻击伤害', 4, { type: 'damage', mult: 5.7 }, 'cog', 'puppet', true)
 ]
 
 const BY_ID = new Map(ARTIFACTS.map(x => [x.id, x]))
