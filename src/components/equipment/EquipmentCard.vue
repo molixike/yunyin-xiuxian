@@ -1,7 +1,7 @@
 <template>
   <button
     class="relative aspect-square rounded-md border transition-transform active:scale-98"
-    :style="{ borderColor: tint(quality.color, tier.border), background: tint(quality.color, tier.bg) }"
+    :style="{ borderColor: tint(qualityColor, tier.border), background: tint(qualityColor, tier.bg) }"
     :data-uid="props.item.uid"
     @click="emit('open', props.item.uid)"
   >
@@ -37,7 +37,7 @@
     />
 
     <span class="flex h-full w-full flex-col items-center justify-center gap-0.5 px-1">
-      <GameIcon :name="template?.icon ?? 'sword'" :size="20" :style="{ color: quality.color }" />
+      <GameIcon :name="template?.icon ?? 'sword'" :size="20" :style="{ color: qualityColor }" />
       <span
         class="w-full truncate text-center text-[9px] leading-tight"
         :class="{ 'q-plaque': plaque }"
@@ -72,7 +72,7 @@
   import { computed } from 'vue'
   import type { EquipmentInstance } from '@/types'
   import { equipmentTemplate } from '@/data/equipment'
-  import { qualityDef, qualityTextColor } from '@/data/qualities'
+  import { CHAOS_QUALITY, qualityDef, qualityTextColor } from '@/data/qualities'
   import { tint } from '@/utils/colorToken'
   import { setMarkOfItem, type SetMark } from '@/ui/setMark'
   import { isRareQuality, qualityTierStyle } from '@/ui/qualityTier'
@@ -89,8 +89,10 @@
 
   const template = computed(() => equipmentTemplate(props.item.templateId))
   const quality = computed(() => qualityDef(props.item.quality))
+  /** 青云遗篇混沌件:实例 quality 存 divine,边框/图标色走混沌灵宝口径 */
+  const qualityColor = computed(() => (template.value?.chaos ? CHAOS_QUALITY.color : quality.value.color))
   /** 名字那处要专用文字色:品阶原色在日/夜各有一档过不了 4.5 */
-  const qualityText = computed(() => qualityTextColor(props.item.quality))
+  const qualityText = computed(() => (template.value?.chaos ? CHAOS_QUALITY.color : qualityTextColor(props.item.quality)))
   const tier = computed(() => qualityTierStyle(props.item.quality))
   const rare = computed(() => isRareQuality(props.item.quality))
   const plaque = computed(() => qualityAura(props.item.quality).plaque)

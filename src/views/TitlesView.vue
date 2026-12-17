@@ -105,6 +105,7 @@
               <span class="sr-only">{{ row.crest.name }}</span>
               <span class="shrink-0 rounded bg-ink/6 px-1.5 py-0.5 text-[10px]" :style="{ color: qualityTextColor(row.def.quality) }">{{ qualityDef(row.def.quality).name }}</span>
               <span v-if="row.active" class="shrink-0 rounded border border-jade/40 bg-jade/15 px-1.5 py-0.5 text-[10px] text-ink">相伴</span>
+              <span v-if="row.transformStage" class="shrink-0 rounded border border-violet-ink/40 bg-violet-ink/10 px-1.5 py-0.5 text-[10px] text-ink">{{ row.transformStage }}</span>
             </p>
             <p class="truncate text-[10px] text-ink-faint" :title="row.def.desc">{{ row.def.desc }}</p>
             <p v-if="row.modText" class="text-[10px] text-azure tabular">{{ row.modText }}</p>
@@ -169,7 +170,7 @@
   import { TITLES } from '@/data/titles'
   import { ACHIEVEMENTS } from '@/data/achievements'
   import { achievementDirection } from '@/ui/achievementHint'
-  import { petDef, PETS } from '@/data/pets'
+  import { petDef, PETS, XUETUAN_PET_ID, xuetuanTransformed } from '@/data/pets'
   import { PERSONALITY_NAMES, personalityDesc } from '@/core/petPersonality'
   import { personalityMark, personalityTiltRows } from '@/ui/personalityMark'
   import { petTraitText } from '@/ui/itemText'
@@ -251,6 +252,13 @@
         tiltRows: personalityTiltRows(personalityMark(def!.personality)),
         personalityDesc: personalityDesc(def!.personality),
         traitText: petTraitText(def!),
+        /** 雪团儿化形阶段:神人境起化形(词条放大三成),未至报门槛 */
+        transformStage:
+          def!.id === XUETUAN_PET_ID
+            ? xuetuanTransformed(def!.id, player.major)
+              ? '已化形'
+              : `未化形 · 神人境化形`
+            : '',
         /** 族徽:族名首字成印,族名原样转发给读屏 */
         crest: beastCrest(def!.family),
         /** 灵兽加成的两段来源:灵兽园等级 × 安抚 buff(见 ui/beastSource) */

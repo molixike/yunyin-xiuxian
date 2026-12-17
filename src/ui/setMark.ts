@@ -18,10 +18,10 @@ import type { EquipmentInstance } from '@/types'
  */
 
 /** 三钩子各一类:护命(铁壁/神铠)、开战盾(星斗/仙甲/混沌)、汲取(妖庭) */
-export type SetMechanism = 'guard' | 'shield' | 'leech'
+export type SetMechanism = 'guard' | 'shield' | 'leech' | 'legacy'
 
 /** 六套各一枚线纹;按套 id 定位 */
-export type SetCrest = 'wall' | 'star' | 'feather' | 'shell' | 'chaos' | 'fang'
+export type SetCrest = 'wall' | 'star' | 'feather' | 'shell' | 'chaos' | 'fang' | 'bamboo'
 
 export interface SetMark {
   /** 套 id,原样转发 */
@@ -42,14 +42,16 @@ export interface SetMark {
 const MECHANISM_OF_HOOK: Record<EquipSetDef['hook'], SetMechanism> = {
   ironwall: 'guard',
   astral: 'shield',
-  peishi: 'leech'
+  peishi: 'leech',
+  qingyun: 'legacy'
 }
 
 /** 机制的中文说法(读屏与 title 用) */
 export const SET_MECHANISM_NAMES: Record<SetMechanism, string> = {
   guard: '护命',
   shield: '开战盾',
-  leech: '汲取'
+  leech: '汲取',
+  legacy: '遗篇'
 }
 
 /**
@@ -62,7 +64,8 @@ const CRESTS: Record<string, SetCrest> = {
   s_xianjia: 'feather',
   s_shenjia: 'shell',
   s_hundunjia: 'chaos',
-  s_yaoting: 'fang'
+  s_yaoting: 'fang',
+  s_qingyun: 'bamboo'
 }
 
 /** 一套共鸣的形制;认不出就是 undefined */

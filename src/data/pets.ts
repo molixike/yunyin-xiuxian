@@ -202,6 +202,61 @@ export const PETS: PetDef[] = [
     quality: 'spirit',
     mods: { alchemyYield: 0.12, luck: 0.08, explorationSpeed: 0.08 },
     personality: 'greedy'
+  },
+  // ---- 二创第四批六只:预算落各品阶区间缝隙(见 petLadder),仙品以上走指名事件 ----
+  {
+    id: 'pet_molin_jiao',
+    name: '墨鳞蛟',
+    desc: '墨鳞覆体,爪牙锐利,专破硬甲',
+    family: 'dragon',
+    quality: 'profound',
+    mods: { attackPct: 0.2, maxHpPct: 0.12, armorPen: 0.04 },
+    personality: 'fierce'
+  },
+  {
+    id: 'pet_liuyi_shuangwu',
+    name: '六翼霜蜈',
+    desc: '六翼振霜,身形疾影,霜针专寻要害',
+    family: 'beast',
+    quality: 'earth',
+    mods: { speed: 0.18, dodgeRate: 0.05, critRate: 0.03 },
+    personality: 'fierce'
+  },
+  {
+    id: 'pet_shijin_chongqun',
+    name: '噬金灵虫群',
+    desc: '成群噬金,甲胄先烂;所过之处拾遗不断',
+    family: 'beast',
+    quality: 'heaven',
+    mods: { armorPen: 0.12, attackPct: 0.22, dropRate: 0.07 },
+    personality: 'greedy'
+  },
+  {
+    id: 'pet_minghun_yuan',
+    name: '鸣魂灵猿',
+    desc: '鸣声震魂,气血雄浑,吼落处敌手一滞',
+    family: 'beast',
+    quality: 'heaven',
+    mods: { stunRate: 0.05, maxHpPct: 0.18, defensePct: 0.12 },
+    personality: 'steady'
+  },
+  {
+    id: 'pet_xuetuan',
+    name: '白狐器灵·雪团儿',
+    desc: '白狐器灵,幻影无痕;卧于膝上悟道,福泽自生',
+    family: 'spirit',
+    quality: 'immortal',
+    mods: { dodgeRate: 0.09, cultivationSpeed: 0.22, luck: 0.2 },
+    personality: 'cautious'
+  },
+  {
+    id: 'pet_laoxie',
+    name: '蟹形傀儡·老蟹',
+    desc: '蟹形傀儡,甲壳坚逾神金,双钳反击如闸',
+    family: 'construct',
+    quality: 'divine',
+    mods: { defensePct: 0.34, maxHpPct: 0.34, damageReduction: 0.12, counterRate: 0.2 },
+    personality: 'steady'
   }
 ]
 
@@ -209,4 +264,17 @@ const BY_ID = new Map(PETS.map(x => [x.id, x]))
 
 export function petDef(id: string): PetDef | undefined {
   return BY_ID.get(id)
+}
+
+/**
+ * 雪团儿化形(二创第四批):境界门槛自动化形,不新增存档字段 ——
+ * 主人至神人境(major 14)即化形,出战词条放大三成,真进 petMods 出口;
+ * 轮回后境界与灵兽同散,化形自然回落,无字段可坏、无老档迁移。
+ */
+export const XUETUAN_PET_ID = 'pet_xuetuan'
+export const XUETUAN_TRANSFORM_MAJOR = 14
+export const XUETUAN_TRANSFORM_MULT = 1.3
+
+export function xuetuanTransformed(petId: string | null | undefined, major: number): boolean {
+  return petId === XUETUAN_PET_ID && Number.isFinite(major) && major >= XUETUAN_TRANSFORM_MAJOR
 }

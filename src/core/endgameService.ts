@@ -28,6 +28,11 @@ import { perWinModsOf } from './daoDepth'
 import { recordMilestone, trackClearRecords } from './identity'
 import { celestialJudgement, mergeRules, runGauntlet, worldFoeLineup, worldFoeSnap, type GauntletReport } from './gauntlet'
 import { usePlayerStore } from '@/stores/player'
+import { useInventoryStore } from '@/stores/inventory'
+import { QINGYUN_ARTIFACT_ID, QINGYUN_PIECES } from '@/data/qingyunSet'
+import { CHAOS_RANK } from '@/data/qualities'
+import { acquireArtifactGain, acquireEquipment } from './loot'
+import { uid } from '@/utils/id'
 import { useResourcesStore } from '@/stores/resources'
 import { useEndgameStore } from '@/stores/endgame'
 import { useUiStore } from '@/stores/ui'
@@ -186,6 +191,66 @@ export function condenseFruitAffordable(): number {
   const endgame = useEndgameStore()
   const have = Math.max(0, Math.floor(endgame.daoSource))
   return Math.floor(have / DAO_SOURCE_PER_FRUIT)
+}
+
+// ---------- 青云遗篇兑换(二创第四批) ----------
+
+/** 青云遗篇某件是否已拥有(装备看行囊模板,法宝看法宝库) */
+export function qingyunOwned(pieceId: string): boolean {
+  const inventory = useInventoryStore()
+  if (pieceId === QINGYUN_ARTIFACT_ID) return inventory.artifacts.some(a => a.defId === pieceId)
+  return inventory.items.some(it => it.templateId === pieceId)
+}
+
+/**
+ * 道源兑换青云遗篇一件:已拥有拒兑、行囊满拒兑(装备件),扣费后发放。
+ * 装备走 acquireEquipment(forceKeep,成色恒定无随机词条,quality 存 divine);
+ * 法宝走 acquireArtifactGain 后写 rank 9 覆盖,走混沌通道。
+ */
+export function exchangeQingyunPiece(pieceId: string): boolean {
+  const endgame = useEndgameStore()
+  const inventory = useInventoryStore()
+  const ui = useUiStore()
+  const piece = QINGYUN_PIECES.find(x => x.id === pieceId)
+  if (!piece) return false
+  if (!endgameUnlocked()) {
+    ui.toast(`需${endgameGateRealmName()}境`, 'warn')
+    return false
+  }
+  if (qingyunOwned(pieceId)) {
+    ui.toast('已拥有', 'warn')
+    return false
+  }
+  if (!piece.isArtifact && inventory.bagFull) {
+    ui.toast('行囊已满', 'warn')
+    return false
+  }
+  const short = daoSourceShortfall(piece.price, endgame.daoSource)
+  if (!endgame.spendDaoSource(piece.price)) {
+    ui.toast(short.reason ?? `道源尚差 ${piece.price}`, 'warn')
+    return false
+  }
+  if (piece.isArtifact) {
+    const gain = acquireArtifactGain(pieceId, true, false)
+    if (!gain || gain.duplicate) {
+      endgame.addDaoSource(piece.price)
+      ui.toast('已拥有', 'warn')
+      return false
+    }
+    inventory.setArtifactQualityRank(pieceId, CHAOS_RANK)
+  } else {
+    const res = acquireEquipment(
+      { uid: uid(), templateId: pieceId, quality: 'divine', tier: 32, level: 0, affixes: [] },
+      { quiet: true, forceKeep: true }
+    )
+    if (!res.bagged) {
+      endgame.addDaoSource(piece.price)
+      ui.toast('行囊已满', 'warn')
+      return false
+    }
+  }
+  ui.toast(`混沌灵宝·${piece.name}`, 'rare')
+  return true
 }
 
 // ---------- 远征与试炼 ----------

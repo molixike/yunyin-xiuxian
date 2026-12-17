@@ -18,12 +18,13 @@ import { PETS } from './pets'
 import { EVENTS } from './events'
 import { TALENTS } from './talents'
 import { DAOLU } from './daolu'
+import { QINGYUN_ARTIFACT, QINGYUN_TEMPLATES } from './qingyunSet'
 
 export const CODEX_IDS = {
-  equip: new Set(EQUIPMENT_TEMPLATES.map(d => d.id)),
+  equip: new Set([...EQUIPMENT_TEMPLATES, ...QINGYUN_TEMPLATES].map(d => d.id)),
   gongfa: new Set(GONGFA.map(d => d.id)),
   pill: new Set(PILLS.map(d => d.id)),
-  artifact: new Set(ARTIFACTS.map(d => d.id)),
+  artifact: new Set([...ARTIFACTS, QINGYUN_ARTIFACT].map(d => d.id)),
   pet: new Set(PETS.map(d => d.id)),
   event: new Set(EVENTS.map(d => d.id)),
   talent: new Set(TALENTS.map(d => d.id)),

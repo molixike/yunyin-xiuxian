@@ -210,6 +210,12 @@ export interface EquipmentTemplate {
   tier: number
   /** 装备套装/共鸣组(同组多件触发机制效果,非数值堆叠) */
   set?: string
+  /**
+   * 混沌灵宝标记(二创第四批「青云遗篇」):实例 quality 仍存 divine 过 sanitize,
+   * 平铺倍率与显示名按 rank 9 混沌灵宝口径(见 data/qualities.CHAOS_QUALITY)。
+   * 只出现在 data/qingyunSet 的独立数组,不进掉落/坊市/锻造池。
+   */
+  chaos?: boolean
 }
 
 export type AffixRarity = 'common' | 'rare' | 'epic' | 'legendary'

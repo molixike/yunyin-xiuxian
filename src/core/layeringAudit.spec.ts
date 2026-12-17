@@ -89,7 +89,9 @@ const STATEFUL_CORE = new Set<string>([
  *
  * 分布(2026-11):offline.ts ×11、reincarnation.ts ×9、earlyGameService.ts ×7 最多。
  */
-const CORE_STORE_SITES = 192;
+// 192 → 193:二创第四批青云遗篇兑换(endgameService.exchangeQingyunPiece)须读 inventory
+// 发放装备/法宝并写 rank 覆盖,兑换入口与道源账同在终局服务,绕不开这一处。
+const CORE_STORE_SITES = 193;
 /**
  * core 用例里需要 Pinia 的文件数基线(只许减)。
  *
@@ -108,7 +110,8 @@ const CORE_STORE_SITES = 192;
  * 现状 122 已顶格(122/122),即新写一个要读 store 的 core 用例就会红。
  * 那是有意的:真需要就上调并写明理由,不需要就别把纯模块的测试拖下水。
  */
-const CORE_PINIA_SPECS = 122;
+// 122 → 123:二创第四批 qingyunSet.spec 验兑换扣费/套装出口/剑阵联动,全是 store 行为。
+const CORE_PINIA_SPECS = 123;
 
 function sources(dir: string): { name: string; text: string }[] {
   return readdirSync(dir)

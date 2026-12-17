@@ -19,7 +19,8 @@
         锁钮会被挤出面板。窄时整枚折行,不压文字。
       -->
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <QualityTag :quality="inst.quality" />
+        <span v-if="template.chaos" class="chip-ink font-kai" :style="{ color: CHAOS_QUALITY.color }">{{ CHAOS_QUALITY.name }}</span>
+        <QualityTag v-else :quality="inst.quality" />
         <!-- 阶位须带界域:同一阶在人间界与仙界不是一回事 -->
         <span class="min-w-0 text-[11px] text-ink-faint">
           {{ EQUIP_SLOT_NAMES[template.slot] }} · {{ worldNameOfTier(inst.tier) }} · {{ inst.tier }} 阶
@@ -253,7 +254,8 @@
   import { useUiStore } from '@/stores/ui'
   import { useInventoryStore } from '@/stores/inventory'
   import { equipmentTemplate, EQUIP_SLOT_NAMES } from '@/data/equipment'
-  import { equipSetDef, setCounts } from '@/core/equipSet'
+  import { equipSetDef, qingyunCount, setCounts } from '@/core/equipSet'
+  import { QINGYUN_SET_ID } from '@/data/qingyunSet'
   import { setMark as setMarkOf, setPips } from '@/ui/setMark'
   import { worldNameOfTier } from '@/core/formulas'
   import { resolveEquipStats } from '@/core/equipGen'
@@ -263,7 +265,7 @@
   import { equipMastery } from '@/ui/masteryMark'
   import { salvageOf, salvageRefundPhrase } from '@/core/salvage'
   import { detectBuild } from '@/core/buildDetect'
-  import { qualityDef } from '@/data/qualities'
+  import { CHAOS_QUALITY, qualityDef } from '@/data/qualities'
   import { affixSlotMark, affixSlotPips } from '@/ui/affixSlots'
   import { usePlayerStore } from '@/stores/player'
   import { formatGN, formatGap, formatNum } from '@/utils/format'
@@ -342,8 +344,14 @@
     if (!setId) return null
     const def = equipSetDef(setId)
     if (!def) return null
-    const count = setCounts(inventory.equippedItems).get(setId) ?? 0
-    return { def, count, active: count >= def.required }
+    const count =
+      setId === QINGYUN_SET_ID
+        ? qingyunCount(
+            inventory.equippedItems,
+            inventory.currentArtifacts.map(a => a.defId)
+          )
+        : (setCounts(inventory.equippedItems).get(setId) ?? 0)
+    return { def, count, active: count >= (def.tiers?.[0]?.count ?? def.required) }
   })
 
   /**

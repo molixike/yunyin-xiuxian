@@ -42,7 +42,10 @@ const HINTS: Record<string, string> = {
   armorPen: '甲壳硬烂破蚀穿',
   damageBonus: '伤势烈增幅',
   // 二创泽畔药貂引入的炼丹产出键
-  alchemyYield: '炉丹药'
+  alchemyYield: '炉丹药',
+  // 二创第四批灵兽引入的两个新键
+  stunRate: '震慑滞魂鸣',
+  counterRate: '反击钳还'
 }
 
 describe('灵兽 · 描述与词条指向同一件事', () => {

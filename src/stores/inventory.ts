@@ -35,6 +35,9 @@ const INVESTED_DUST_MAX = 20_000
 /** 累计投入灵石的读档上界:满强化实测 5.32e11,取约 2.3 倍余量(同 dust 的比例) */
 const INVESTED_STONE_MAX = gn(1.2e12)
 import { EQUIP_SLOTS, MAX_EQUIP_TIER, equipmentTemplate } from '@/data/equipment'
+import { QINGYUN_SWORD_ID } from '@/data/qingyunSet'
+import { qingyunCount, qingyunSetMods } from '@/core/equipSet'
+import { gongfaDef } from '@/data/gongfa'
 import { pillDef } from '@/data/pills'
 import { CHAOS_RANK, QUALITIES } from '@/data/qualities'
 import { affixDef } from '@/data/affixes'
@@ -65,6 +68,11 @@ export const useInventoryStore = defineStore(
      * 老档无此字段走默认空表(出生品阶)。
      */
     const artifactQualityRank = ref<Record<string, number>>({})
+    /**
+     * 主修功法镜像(苍篁云剑诀剑阵联动判据):由 cultivation 在 learn/equipMain/sanitize
+     * 同步,免 inventory 与 cultivation 成环(同 benmingMajor 的路数)。老档无此字段走 null。
+     */
+    const mainGongfaMirror = ref<string | null>(null)
 
     /**
      * 存档修复:行囊/丹药/法宝坏形会让装备合计与图鉴渲染期抛错。
@@ -262,6 +270,11 @@ export const useInventoryStore = defineStore(
         if (eff > effectiveArtifactRank(def, undefined)) cleanRank[id] = eff
       }
       artifactQualityRank.value = cleanRank
+      // 主修镜像:只认真实主修功法 id,野值清回 null(联动不生效,不崩档)
+      mainGongfaMirror.value =
+        typeof mainGongfaMirror.value === 'string' && gongfaDef(mainGongfaMirror.value)?.type === 'main'
+          ? mainGongfaMirror.value
+          : null
     }
 
     const equippedUids = computed(() => new Set(Object.values(equipped.value).filter(Boolean) as string[]))
@@ -323,10 +336,22 @@ export const useInventoryStore = defineStore(
         // 本命随身才温养作数:温养/升阶放大 + 剑阵(data/benming 单源)
         if (art.defId === benmingId.value) {
           sources.push(
-            benmingMods(def, art.level, benmingWarmth.value, benmingGrade.value, benmingMajor.value, quality)
+            benmingMods(def, art.level, benmingWarmth.value, benmingGrade.value, benmingMajor.value, quality, {
+              // 苍篁联动:武器模板 id 与主修镜像以参数传入 benmingMods,不成环
+              qingyunSword: equippedItems.value.some(it => it.templateId === QINGYUN_SWORD_ID),
+              canghuangGongfa: mainGongfaMirror.value === 'm_canghuang'
+            })
           )
         }
       }
+      // 青云遗篇多档套装:计数含随身归墟宝鼎,mods 只在此唯一出口 push 一份
+      const qyMods = qingyunSetMods(
+        qingyunCount(
+          equippedItems.value,
+          currentArtifacts.value.map(a => a.defId)
+        )
+      )
+      if (Object.keys(qyMods).length > 0) sources.push(qyMods)
       return mergeMods(sources)
     })
 
@@ -516,6 +541,15 @@ export const useInventoryStore = defineStore(
       return true
     }
 
+    /** 写有效品阶覆盖(青云遗篇法宝兑换发放 rank 9;只升不降,野 id 不写) */
+    function setArtifactQualityRank(defId: string, rank: number): void {
+      const def = artifactDef(defId)
+      if (!def || !artifacts.value.some(a => a.defId === defId)) return
+      const eff = effectiveArtifactRank(def, rank)
+      if (eff <= effectiveRankOf(defId)) return
+      artifactQualityRank.value = { ...artifactQualityRank.value, [defId]: eff }
+    }
+
     /** 轮回清除本命与升品覆盖(法宝本身亦清,见 core/reincarnation) */
     function clearBenming(): void {
       benmingId.value = null
@@ -555,6 +589,8 @@ export const useInventoryStore = defineStore(
       benmingSwapAt,
       benmingMajor,
       artifactQualityRank,
+      mainGongfaMirror,
+      setArtifactQualityRank,
       effectiveQualityOf,
       effectiveRankOf,
       bindBenming,

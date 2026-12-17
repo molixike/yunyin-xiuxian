@@ -21,6 +21,7 @@ import {
 } from '@/data/artifacts'
 import { formatPercent } from '@/utils/format'
 import { EQUIPMENT_TEMPLATES } from '@/data/equipment'
+import { QINGYUN_ARTIFACT, QINGYUN_TEMPLATES } from '@/data/qingyunSet'
 import { PILLS, pillQualityColor, pillRank } from '@/data/pills'
 import { lusterByRank, lusterOf } from '@/ui/luster'
 import type { ArtifactDef, EquipmentTemplate, PillDef, QualityId } from '@/types'
@@ -437,16 +438,20 @@ export function equipCodex(): CodexCat {
   const lore = useLoreStore()
   const quests = useQuestsStore()
   const owned = new Set(quests.collections.equip)
-  const entries = EQUIPMENT_TEMPLATES.map(def => ({
-    ...describeEquipment(def, lore.equipSeen(def.id), owned.has(def.id)),
-    foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`equip:${def.id}`]) }
-  })).sort((a, b) => b.stage - a.stage)
+  // 青云遗篇九件手动并入装备册(不进模板本体,见 data/qingyunSet)
+  const allEquip = [...EQUIPMENT_TEMPLATES, ...QINGYUN_TEMPLATES]
+  const entries = allEquip
+    .map(def => ({
+      ...describeEquipment(def, lore.equipSeen(def.id), owned.has(def.id)),
+      foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`equip:${def.id}`]) }
+    }))
+    .sort((a, b) => b.stage - a.stage)
   const seen = entries.filter(e => e.stage >= 1).length
   const best = entries.filter(e => e.stage >= EQUIP_STAGE_MAX).length
   return {
     key: 'equip',
     name: '装备图鉴',
-    hint: `已入目 ${seen}/${EQUIPMENT_TEMPLATES.length} · 见过天品 ${best}`,
+    hint: `已入目 ${seen}/${allEquip.length} · 见过天品 ${best}`,
     done: seen,
     source: CODEX_SOURCES.equip,
     entries
@@ -458,18 +463,22 @@ export function artifactCodex(): CodexCat {
   const quests = useQuestsStore()
   const owned = new Set(quests.collections.artifact)
   const levelOf = new Map(inventory.artifacts.map(a => [a.defId, a.level]))
-  const entries = ARTIFACTS.map(def => ({
-    ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id), inventory.effectiveRankOf(def.id)),
-    luster: lusterOf(inventory.effectiveQualityOf(def.id)),
-    icon: def.icon,
-    foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`artifact:${def.id}`]) }
-  })).sort((a, b) => b.stage - a.stage)
+  // 青云遗篇法宝手动并入法宝谱(不进法宝本体,见 data/qingyunSet)
+  const allArtifacts = [...ARTIFACTS, QINGYUN_ARTIFACT]
+  const entries = allArtifacts
+    .map(def => ({
+      ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id), inventory.effectiveRankOf(def.id)),
+      luster: lusterOf(inventory.effectiveQualityOf(def.id)),
+      icon: def.icon,
+      foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`artifact:${def.id}`]) }
+    }))
+    .sort((a, b) => b.stage - a.stage)
   const seen = entries.filter(e => e.stage >= 1).length
   const full = entries.filter(e => e.stage >= ARTIFACT_STAGE_MAX).length
   return {
     key: 'artifact',
     name: '法宝谱',
-    hint: `已录 ${seen}/${ARTIFACTS.length} · 祭炼圆满 ${full}`,
+    hint: `已录 ${seen}/${allArtifacts.length} · 祭炼圆满 ${full}`,
     done: seen,
     source: CODEX_SOURCES.artifact,
     entries

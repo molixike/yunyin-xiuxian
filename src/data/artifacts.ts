@@ -13,6 +13,7 @@ import type { AnyStatKey, ArtifactDef, ArtifactEffect, ArtifactKind, QualityId, 
 import { formatPercent } from '@/utils/format'
 import { SHIELD_CAP_RATIO } from './constants'
 import { qualityDef, qualityMultByRank } from './qualities'
+import { QINGYUN_ARTIFACT } from './qingyunSet'
 
 function f(
   id: string,
@@ -839,7 +840,8 @@ export const ARTIFACTS: ArtifactDef[] = [
   f('af_xuantie_zhankui', '仙纹战傀', 'excellent', 22, '通体玄铁,双臂可开山,烧灵石如烧柴', { attackPct: 0.12, defensePct: 0.1, maxHpPct: 0.06 }, '战傀重拳', '每 4 回合战傀重拳轰下,造成 570% 攻击伤害', 4, { type: 'damage', mult: 5.7 }, 'cog', 'puppet', true)
 ]
 
-const BY_ID = new Map(ARTIFACTS.map(x => [x.id, x]))
+// 青云遗篇法宝只并入查表,不进本体数组:随机掉落池按本体取,终局件不入池(见 data/qingyunSet)
+const BY_ID = new Map([...ARTIFACTS, QINGYUN_ARTIFACT].map(x => [x.id, x]))
 
 export function artifactDef(id: string): ArtifactDef | undefined {
   return BY_ID.get(id)

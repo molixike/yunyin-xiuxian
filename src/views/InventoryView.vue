@@ -21,6 +21,7 @@
           />
           <span class="font-kai shrink-0" :class="s.active ? 'text-jade' : 'text-ink-soft'">{{ s.def.name }}</span>
           <span class="tabular shrink-0" :class="s.active ? 'text-jade' : 'text-ink-faint'">{{ s.count }}/{{ s.def.required }}</span>
+          <span v-if="s.nextTier" class="tabular shrink-0 text-[10px] text-ink-faint">下一档 {{ s.nextTier }} 件</span>
           <span class="min-w-0 grow text-[10px] leading-relaxed text-ink-faint">{{ s.def.effectDesc }}</span>
           <!--
             触控靶面:负外边距配正内边距,盒高 31px 过 layout-check(≥28),流中仍占 15px 行高;同页收纳/分解同法。
@@ -360,7 +361,8 @@
   import { usePill, usePillBatch } from '@/core/pillService'
   import { buffOverflowOf, type BuffOverflow } from '@/core/buffCap'
 
-  import { allEquipSets, setCounts } from '@/core/equipSet'
+  import { allEquipSets, qingyunCount, qingyunNextTier, setCounts } from '@/core/equipSet'
+  import { QINGYUN_SET_ID } from '@/data/qingyunSet'
   import { setMark } from '@/ui/setMark'
   import { bestEquipFor, equipAllBest, equipSetCombo, equipSetPreview, unequipAllEquipped } from '@/core/equipBest'
   import { useLoreStore } from '@/stores/lore'
@@ -425,8 +427,22 @@
     const counts = setCounts(inventory.equippedItems)
     return allEquipSets()
       .map(def => {
-        const count = counts.get(def.id) ?? 0
-        return { def, count, active: count >= def.required, preview: equipSetPreview(def.id), mark: setMark(def.id) }
+        // 青云遗篇计数含随身归墟宝鼎;多档套装首档即激活,另报下一档
+        const count =
+          def.id === QINGYUN_SET_ID
+            ? qingyunCount(
+                inventory.equippedItems,
+                inventory.currentArtifacts.map(a => a.defId)
+              )
+            : (counts.get(def.id) ?? 0)
+        return {
+          def,
+          count,
+          active: count >= (def.tiers?.[0]?.count ?? def.required),
+          nextTier: def.tiers ? qingyunNextTier(count) : null,
+          preview: equipSetPreview(def.id),
+          mark: setMark(def.id)
+        }
       })
       .sort((a, b) => Number(b.active) - Number(a.active) || b.count - a.count)
   })

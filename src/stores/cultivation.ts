@@ -9,6 +9,7 @@ import { branchEffective, gongfaBranchDef } from '@/data/gongfaBranches'
 import { mergeMods } from '@/core/statsCalc'
 import { buffCapSec } from '@/core/buffCap'
 import { useDongfuStore } from '@/stores/dongfu'
+import { useInventoryStore } from '@/stores/inventory'
 import { asArray, asNumberRecord, asRecord, asStringArray, asTimestamp } from '@/utils/saveShape'
 
 /** 功法在某等级下的属性 */
@@ -37,6 +38,11 @@ export const useCultivationStore = defineStore(
     const buffs = ref<BuffInstance[]>([])
     /** 功法悟道分支:gongfaId → branchId(满级后择一) */
     const gongfaBranch = ref<Record<string, string>>({})
+
+    /** 主修镜像同步给 inventory(苍篁云剑诀剑阵联动判据;inventory 不反向读本仓,免成环) */
+    function syncMainMirror(): void {
+      useInventoryStore().mainGongfaMirror = mainGongfa.value
+    }
 
     /** 存档修复;坏的功法表 / 分支表会让属性汇总在渲染期抛错。见 utils/saveShape 与 storeResilience.spec */
     function sanitize(): void {
@@ -128,6 +134,7 @@ export const useCultivationStore = defineStore(
         if (br?.gongfaId === gid && (fixedLearned[gid] ?? 0) >= 1) keptBranch[gid] = bid
       }
       gongfaBranch.value = keptBranch
+      syncMainMirror()
     }
 
     const gongfaMods = computed<StatMods>(() => {
@@ -180,6 +187,7 @@ export const useCultivationStore = defineStore(
       if (!def || learned.value[id]) return false
       learned.value = { ...learned.value, [id]: 1 }
       if (def?.type === 'main' && !mainGongfa.value) mainGongfa.value = id
+      syncMainMirror()
       return true
     }
 
@@ -196,6 +204,7 @@ export const useCultivationStore = defineStore(
       if (!def || def.type !== 'main' || !learned.value[id]) return false
       mainGongfa.value = id
       if (subGongfa.value.includes(id)) subGongfa.value = subGongfa.value.filter(x => x !== id)
+      syncMainMirror()
       return true
     }
 

@@ -2441,6 +2441,9 @@ html[data-theme='dark'] .fruit-curve polyline {
 .set-crest--leech {
   color: rgb(var(--color-jade-rgb));
 }
+.set-crest--legacy {
+  color: rgb(var(--color-violet-ink-rgb));
+}
 /* 铁壁:一道实心竖墙 */
 .set-crest--wall::before {
   background-image: linear-gradient(currentColor, currentColor);
@@ -2482,6 +2485,15 @@ html[data-theme='dark'] .fruit-curve polyline {
 .set-crest--fang::before {
   background-image: linear-gradient(135deg, transparent 0 40%, currentColor 40% 62%, transparent 62% 100%);
   background-size: 100% 100%;
+}
+
+/* 青云遗篇:一节竹(竖带加一道横节) */
+.set-crest--bamboo::before {
+  background-image:
+    linear-gradient(currentColor, currentColor),
+    linear-gradient(currentColor, currentColor);
+  background-size: 34% 100%, 70% 18%;
+  background-position: center, center;
 }
 
 /* 件数刻度:凑齐要几件就几格,已戴几件 */

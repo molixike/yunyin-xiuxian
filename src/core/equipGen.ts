@@ -5,7 +5,7 @@ import { uid } from '@/utils/id'
 import { gnZero, mulN, add } from '@/utils/gnum'
 import { AFFIXES, AFFIX_RARITY_RANK, affixDef, affixFitBlock, affixValue } from '@/data/affixes'
 import { EQUIPMENT_TEMPLATES, equipmentTemplate } from '@/data/equipment'
-import { isRareQuality, PROFOUND_RANK, QUALITIES, qualityDef } from '@/data/qualities'
+import { CHAOS_RANK, isRareQuality, PROFOUND_RANK, QUALITIES, qualityDef, qualityMultByRank } from '@/data/qualities'
 import {
   EQUIP_BASE_FACTOR,
   EQUIP_LEVEL_BONUS,
@@ -197,8 +197,10 @@ export function resolveEquipStats(inst: EquipmentInstance): ResolvedEquipStats {
 
   const q = qualityDef(inst.quality)
   const scale = powerScale(inst.tier)
+  // 青云遗篇混沌件:实例 quality 存 divine,平铺倍率按 rank 9 混沌灵宝(13.5)走
+  const qualityMult = template.chaos ? qualityMultByRank(CHAOS_RANK) : q.mult
   // 品质对平铺按 EQUIP_QUALITY_FLAT_EXP 压缩,详见常量处注释
-  const factor = EQUIP_BASE_FACTOR * Math.pow(q.mult, EQUIP_QUALITY_FLAT_EXP) * (1 + inst.level * EQUIP_LEVEL_BONUS)
+  const factor = EQUIP_BASE_FACTOR * Math.pow(qualityMult, EQUIP_QUALITY_FLAT_EXP) * (1 + inst.level * EQUIP_LEVEL_BONUS)
 
   for (const key of ['attack', 'defense', 'maxHp'] as const) {
     const weight = template.base[key]

@@ -334,7 +334,33 @@ export const GONGFA_BRANCHES: GongfaBranchDef[] = [
   b('s_yaolu_tuna', 'b_yaolu_xiang', '药香', '炉火纯青,一炉多得', { alchemyYield: 0.14, qiRegen: 0.08 }),
   b('s_yaolu_tuna', 'b_yaolu_yang', '养气', '药气养身,气机绵长', { qiRegen: 0.12, maxHpPct: 0.05 }),
   b('x_cangfeng_lianxi', 'b_cangfeng_ni', '匿锋', '形迹俱隐,锋刃落空', { dodgeRate: 0.05, damageReduction: 0.03 }),
-  b('x_cangfeng_lianxi', 'b_cangfeng_yuan', '远祸', '趋吉避凶,祸事不近身', { luck: 0.06, eventLuck: 0.08 })
+  b('x_cangfeng_lianxi', 'b_cangfeng_yuan', '远祸', '趋吉避凶,祸事不近身', { luck: 0.06, eventLuck: 0.08 }),
+  // ---- 二创第四批六部 ----
+  b('m_canghuang', 'b_canghuang_chao', '听潮', '潮声入剑,一剑更重', { attackPct: 0.2, critRate: 0.05 }),
+  b('m_canghuang', 'b_canghuang_zhen', '剑阵', '剑气连环,阵势自成', {
+    comboRate: 0.12,
+    comboDamage: 0.45,
+    damageBonus: 0.15,
+    critDamage: 0.32
+  }),
+  b('s_fenshen_yannian', 'b_yannian_ming', '衍念', '念分而明,料敌先机', { accuracy: 0.08, expGain: 0.12 }),
+  b('s_fenshen_yannian', 'b_yannian_kui', '御傀', '傀儡代受其锋,反手还之', {
+    counterRate: 0.15,
+    counterDamage: 0.4,
+    speed: 0.1
+  }),
+  b('s_jinshen', 'b_jinshen_jin', '金身', '金光护体,刀兵难入', { defensePct: 0.24, damageReduction: 0.04 }),
+  b('s_jinshen', 'b_jinshen_xue', '气血', '气血如汞,愈战愈盛', { maxHpPct: 0.27, regenPerRound: 0.01 }),
+  b('x_chunlei', 'b_chunlei_lei', '春雷', '雷落一瞬,势不可挡', { attackPct: 0.16, critDamage: 0.28 }),
+  b('x_chunlei', 'b_chunlei_long', '蛰龙', '蛰龙起身,快逾惊鸿', { critRate: 0.07, speed: 0.15, damageBonus: 0.045 }),
+  b('s_lianshen', 'b_lianshen_ning', '凝神', '神识凝练,洞若观火', { accuracy: 0.12, expGain: 0.24, critRate: 0.02 }),
+  b('s_lianshen', 'b_lianshen_yang', '养神', '养神蓄势,破境在望', {
+    cultivationSpeed: 0.24,
+    breakthroughRate: 0.04,
+    qiRegen: 0.08
+  }),
+  b('m_wuxing', 'b_wuxing_huan', '幻世', '幻世轮转,悟道如梦', { cultivationSpeed: 0.3, breakthroughRate: 0.05 }),
+  b('m_wuxing', 'b_wuxing_wu', '五行', '五行朝元,攻守俱全', { attackPct: 0.18, defensePct: 0.18 })
 ]
 
 const BY_ID = new Map(GONGFA_BRANCHES.map(b => [b.id, b]))

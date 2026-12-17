@@ -7,6 +7,7 @@
  * 套装件(带 set,见 core/equipSet)件数达标即触发共鸣。
  */
 import type { EquipmentTemplate, EquipSlot, StatMods } from '@/types'
+import { QINGYUN_TEMPLATES } from './qingyunSet'
 
 /**
  * 图标按名字里的字眼挑,只补没显式指定的(defaultIcon 兜底),opts.icon 不动。
@@ -509,7 +510,8 @@ export const EQUIPMENT_TEMPLATES: EquipmentTemplate[] = [
   t('tl_daozuzhuan', '道祖真篆', 'talisman', 32, { maxHp: 40 }, '篆上只有一个字,看久了会忘了自己', { fixedMods: { breakthroughRate: 0.04 } }),
 ]
 
-const BY_ID = new Map(EQUIPMENT_TEMPLATES.map(x => [x.id, x]))
+// 青云遗篇只并入查表,不进本体数组:掉落池按本体取,终局套装不入池(见 data/qingyunSet)
+const BY_ID = new Map([...EQUIPMENT_TEMPLATES, ...QINGYUN_TEMPLATES].map(x => [x.id, x]))
 
 export function equipmentTemplate(id: string): EquipmentTemplate | undefined {
   return BY_ID.get(id)

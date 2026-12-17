@@ -69,13 +69,24 @@ export function swordArrayMods(count: number): StatMods {
  * 本命额外属性(属性汇总唯一出口):本命被动 × 温养升阶放大 + 剑阵。
  * 只在本命随身时由 inventory.equipMods 调用。
  */
+export interface BenmingLinkOpts {
+  /** 已装备武器为苍篁听潮剑(青云遗篇):剑阵额外加成 */
+  qingyunSword?: boolean
+  /** 主修功法为苍篁云剑诀:剑阵额外加成,与听潮剑可叠加 */
+  canghuangGongfa?: boolean
+}
+
+/** 苍篁联动单项加成(剑/诀各一份,叠加两份):只在剑阵已成时生效 */
+export const CANGHUANG_LINK_MODS: StatMods = { attackPct: 0.03, critRate: 0.01 }
+
 export function benmingMods(
   def: ArtifactDef,
   level: number,
   warmthPoints: number,
   grade: number,
   major: number,
-  quality: QualityId | number = def.quality
+  quality: QualityId | number = def.quality,
+  link: BenmingLinkOpts = {}
 ): StatMods {
   const amp = benmingAmplify(warmthPoints, grade)
   const out: StatMods = {}
@@ -86,12 +97,26 @@ export function benmingMods(
       out[key] = (passive[key] ?? 0) * amp
     }
   }
-  const array = swordArrayMods(
-    swordArrayCount(def, major, warmthPoints, typeof quality === 'number' ? quality : qualityDef(quality).rank)
+  const arrayCount = swordArrayCount(
+    def,
+    major,
+    warmthPoints,
+    typeof quality === 'number' ? quality : qualityDef(quality).rank
   )
+  const array = swordArrayMods(arrayCount)
   for (const k in array) {
     const key = k as keyof StatMods
     out[key] = (out[key] ?? 0) + (array[key] ?? 0)
+  }
+  // 苍篁联动(二创第四批):听潮剑在手 / 主修苍篁云剑诀,剑阵各再盛一分;未成阵不生效
+  if (arrayCount > 0) {
+    const links = (link.qingyunSword ? 1 : 0) + (link.canghuangGongfa ? 1 : 0)
+    for (let i = 0; i < links; i += 1) {
+      for (const k in CANGHUANG_LINK_MODS) {
+        const key = k as keyof StatMods
+        out[key] = (out[key] ?? 0) + (CANGHUANG_LINK_MODS[key] ?? 0)
+      }
+    }
   }
   return out
 }

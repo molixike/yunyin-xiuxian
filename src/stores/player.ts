@@ -90,7 +90,7 @@ const SUPPRESS_AVG_ROUNDS_LIMIT = 1000
 
 import { legacyInsightOf } from '@/data/samsara'
 import { titleDef } from '@/data/titles'
-import { petDef } from '@/data/pets'
+import { petDef, XUETUAN_TRANSFORM_MULT, xuetuanTransformed } from '@/data/pets'
 import type { PetDef } from '@/types'
 import { mentorDef } from '@/data/mentors'
 import { talentDef } from '@/data/talents'
@@ -329,10 +329,12 @@ export const usePlayerStore = defineStore(
     // 图鉴/兽苑卡片须按它渲染,给 base 会与角色面板来源明细对不上
     function petModsFor(def: PetDef): StatMods {
       const beastPct = 1 + beastSoothePct.value
+      // 雪团儿化形:主人至神人境后出战词条放大三成(境界门槛自动化形,无存档字段)
+      const transformMult = xuetuanTransformed(def.id, major.value) ? XUETUAN_TRANSFORM_MULT : 1
       const scaled: StatMods = {}
       for (const k in def.mods) {
         const key = k as keyof StatMods
-        scaled[key] = (def.mods[key] ?? 0) * dongfu.beastMult * beastPct
+        scaled[key] = (def.mods[key] ?? 0) * dongfu.beastMult * beastPct * transformMult
       }
       return scaled
     }

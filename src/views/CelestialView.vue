@@ -82,6 +82,35 @@
           </div>
         </section>
 
+
+        <section>
+          <SectionTitle title="青云遗篇" :hint="`道源兑换 · 已得 ${qingyunOwnedCount}/10`" />
+          <div class="card-ink mt-2 px-4 py-3">
+            <p class="text-[11px] leading-relaxed text-ink-faint">
+              混沌灵宝十件套:3件攻+6%暴+3% · 6件减伤+6%闪避+4%修炼+10% · 10件攻+10%暴伤+15%突破+3%(含随身归墟宝鼎)
+            </p>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              <div
+                v-for="piece in qingyunRows"
+                :key="piece.id"
+                class="flex items-center justify-between gap-2 rounded-md border border-ink/10 px-2.5 py-2"
+              >
+                <span class="min-w-0">
+                  <span class="block truncate font-kai text-[12px] text-violet-ink">{{ piece.name }}</span>
+                  <span class="block text-[10px] text-ink-faint">{{ piece.slotName }} · 混沌灵宝</span>
+                </span>
+                <button
+                  class="btn-ghost shrink-0 !px-2 !py-1.5 !text-[11px]"
+                  :disabled="piece.owned || endgame.daoSource < piece.price"
+                  @click="exchangeQingyunPiece(piece.id)"
+                >
+                  {{ piece.owned ? '已得' : `道源 ${piece.price}` }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section class="space-y-2">
           <button
             class="card-ink flex w-full items-center justify-between gap-3 px-4 py-3 text-left active:scale-98"
@@ -192,7 +221,10 @@
   import { SOUL_SLOTS } from '@/data/souls'
   import { DAO_PATHS, daoPathDef } from '@/data/endgame'
   import { daoMark } from '@/ui/daoMark'
-  import { chooseDaoPath, endgameGateRealmName, endgameUnlocked } from '@/core/endgameService'
+  import { chooseDaoPath, endgameGateRealmName, endgameUnlocked, exchangeQingyunPiece, qingyunOwned } from '@/core/endgameService'
+  import { QINGYUN_PIECES } from '@/data/qingyunSet'
+  import { EQUIP_SLOT_NAMES } from '@/data/equipment'
+  import type { EquipSlot } from '@/types'
   import { currentDaoNarrative } from '@/core/identity'
   import { detectBuild } from '@/core/buildDetect'
   import { foeOriginLines } from '@/core/battleAnalysis'
@@ -312,5 +344,15 @@
 
   /** 道途行为叙事(本世道痕 ≥2 则方语) */
   const daoStory = computed(() => currentDaoNarrative())
+
+  /** 青云遗篇兑换行:已得与价格现算,兑换走 endgameService 唯一入口 */
+  const qingyunRows = computed(() =>
+    QINGYUN_PIECES.map(piece => ({
+      ...piece,
+      slotName: EQUIP_SLOT_NAMES[piece.slotLabel as EquipSlot] ?? piece.slotLabel,
+      owned: qingyunOwned(piece.id)
+    }))
+  )
+  const qingyunOwnedCount = computed(() => qingyunRows.value.filter(r => r.owned).length)
 
 </script>

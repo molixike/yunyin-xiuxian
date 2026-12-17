@@ -1,4 +1,4 @@
-/** 随机事件库 —— 87 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
+/** 随机事件库 —— 97 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
 import type { EventChoice, EventDef, EventEffect, EventOutcome } from '@/types'
 import { CHAIN_EVENTS } from './chains'
 
@@ -1181,6 +1181,182 @@ export const EVENTS: EventDef[] = [
         o(60, '你稳住心神,一口气冲过关口,叩门声早已远去。', { type: 'exp', secs: 75 }),
         o(40, '心神终究乱了,你走岔了气,调养了好些时日。', { type: 'buff', id: 'injury' })
       ])
+    ]
+  ),
+  // ============ 二创第四批指名事件:雪团儿/老蟹结缘,苍篁云剑诀/五行幻世道诀传承(皆可重复) ============
+  ev(
+    'ev_xuetuan_jieyuan',
+    '器灵白狐',
+    '一柄断剑旁卧着只雪团似的白狐,尾尖一点灵光。它抬眼看你,像是认出了故人。',
+    ['general', 'immortal'],
+    [
+      c(
+        '与之结缘',
+        [
+          o(60, '白狐跃上你膝头,团成一团雪,自此随行。', { type: 'pet', id: 'pet_xuetuan' }),
+          o(40, '白狐绕你三圈,衔来一页残卷,又钻回断剑之后。', { type: 'material', id: 'page', amount: 12 })
+        ],
+        { isDefault: true }
+      ),
+      c('不惊器灵', [o(1, '你放轻脚步绕开,身后有极轻的叹息。', { type: 'material', id: 'wudao', amount: 15 })])
+    ],
+    { minRealm: 11 }
+  ),
+  ev(
+    'ev_laoxie_hudao',
+    '蟹形傀儡',
+    '神域废墟里蹲着一具蟹形傀儡,甲壳上刻满护道纹。感应到你的气机,双钳缓缓抬起。',
+    ['general', 'god'],
+    [
+      c(
+        '以神识唤醒',
+        [
+          o(55, '傀儡双钳一合,横身挡在你身前,自此护道。', { type: 'pet', id: 'pet_laoxie' }),
+          o(45, '傀儡只抬了抬钳,甲缝里抖落几块神金。', { type: 'material', id: 'ore', amount: 80 })
+        ],
+        { isDefault: true }
+      ),
+      c('绕行', [o(1, '你绕开废墟,双钳又缓缓垂下。')])
+    ],
+    { minRealm: 17 }
+  ),
+  ev(
+    'ev_canghuang_chuancheng',
+    '苍篁听潮',
+    '苍篁林深处,老竹心上刻着剑诀,风过时整片竹林如潮声起伏。',
+    ['general', 'immortal'],
+    [
+      c(
+        '观竹悟剑',
+        [
+          o(55, '潮声入耳,剑诀自明,你记下整部苍篁云剑诀。', { type: 'gongfa', id: 'm_canghuang' }),
+          o(45, '潮声太盛,你只听懂三成,剑意却涨了几分。', { type: 'material', id: 'wudao', amount: 30 })
+        ],
+        { isDefault: true }
+      ),
+      c('折竹而去', [o(1, '你折一节老竹作杖,潮声送你出林。', { type: 'exp', secs: 45 })])
+    ],
+    { minRealm: 10 }
+  ),
+  ev(
+    'ev_wuxing_huanshi',
+    '五行幻世',
+    '混沌海深处五气轮转,一瞬是山,一瞬是海,真幻难分,唯有诀文悬于五气中央。',
+    ['general', 'chaos'],
+    [
+      c(
+        '入幻世参诀',
+        [
+          o(50, '五气朝元,你在幻世里走完一世,醒来时诀文已在心中。', { type: 'gongfa', id: 'm_wuxing' }),
+          o(50, '幻世太深,你只摄得一角,神魂却凝练了几分。', { type: 'material', id: 'wudao', amount: 70 })
+        ],
+        { isDefault: true }
+      ),
+      c('守心不入', [o(1, '你守住本心,五气自你身侧轮转而过。', { type: 'exp', secs: 60 })])
+    ],
+    { minRealm: 19 }
+  ),
+  // ============ 二创第四批山野小事:无门槛,摊薄高阶指名事件占比 ============
+  ev(
+    'ev_shanye_chaotan',
+    '山野茶摊',
+    '山道旁支着个茶摊,老丈说茶水不要钱,只换一段见闻。',
+    ['general'],
+    [
+      c(
+        '坐下喝茶',
+        [
+          o(60, '粗茶入喉,老丈讲的旧事里藏着吐纳的窍门。', { type: 'exp', secs: 35 }),
+          o(40, '茶里浮着片灵叶,你顺手收了。', { type: 'material', id: 'herb', amount: 6 })
+        ],
+        { isDefault: true }
+      ),
+      c('赶路', [o(1, '你拱手而过,茶香追了半里。')])
+    ]
+  ),
+  ev(
+    'ev_shanye_shiqiao',
+    '断桥石匠',
+    '石匠在修一座断桥,见你过来,问能不能搭把手抬梁。',
+    ['general'],
+    [
+      c(
+        '抬梁',
+        [
+          o(70, '梁木落稳,石匠塞给你一包碎灵石道谢。', { type: 'stone', tierAmount: 8 }),
+          o(30, '你使力过猛闪了腰,歇了半日。', { type: 'buff', id: 'injury' })
+        ],
+        { isDefault: true }
+      ),
+      c('绕道', [o(1, '你绕下河滩,鞋袜湿透。', { type: 'exp', secs: 30 })])
+    ]
+  ),
+  ev(
+    'ev_shanye_yaonong',
+    '采药老妪',
+    '老妪背着药篓在坡上辨草,招手让你认一认哪株是真灵草。',
+    ['general'],
+    [
+      c(
+        '上前辨认',
+        [
+          o(55, '你认对了,老妪分你一把药草。', { type: 'material', id: 'herb', amount: 10 }),
+          o(45, '你认错了,老妪笑着纠正,你记下辨药的门道。', { type: 'material', id: 'page', amount: 3 })
+        ],
+        { isDefault: true }
+      ),
+      c('匆匆而过', [o(1, '老妪的歌声在坡上飘。')])
+    ]
+  ),
+  ev(
+    'ev_shanye_yufu',
+    '江边渔翁',
+    '渔翁收网,网里除了鱼,还有一块被水磨圆的青石,隐隐有灵气。',
+    ['general'],
+    [
+      c(
+        '买下青石',
+        [
+          o(65, '青石剖开,是一块温润的灵矿。', { type: 'material', id: 'ore', amount: 8 }),
+          o(35, '只是块好看的石头,渔翁请你吃鱼赔不是。', { type: 'exp', secs: 30 })
+        ],
+        { isDefault: true }
+      ),
+      c('只看不买', [o(1, '江风里有鱼腥与草香。')])
+    ]
+  ),
+  ev(
+    'ev_shanye_shutong',
+    '抄书书童',
+    '书童在驿亭里抄残卷,抄到缺字处抓耳挠腮,问你可认得。',
+    ['general'],
+    [
+      c(
+        '帮他补字',
+        [
+          o(60, '字补上了,书童把抄好的残页送你一份。', { type: 'material', id: 'page', amount: 6 }),
+          o(40, '你也认不出,两人对着残卷悟了半晌。', { type: 'material', id: 'wudao', amount: 4 })
+        ],
+        { isDefault: true }
+      ),
+      c('摇头而去', [o(1, '驿亭外马蹄声远。')])
+    ]
+  ),
+  ev(
+    'ev_shanye_muyang',
+    '牧羊少年',
+    '少年赶着羊群过溪,说山那头昨夜落了星子,羊都不敢过去。',
+    ['general'],
+    [
+      c(
+        '去看看',
+        [
+          o(50, '星子落处是一汪灵泉,你掬水饮了。', { type: 'exp', secs: 45 }),
+          o(50, '只是块陨铁,尚有余温,你收了起来。', { type: 'material', id: 'ore', amount: 12 })
+        ],
+        { isDefault: true }
+      ),
+      c('帮他赶羊', [o(1, '羊群过溪,少年吹起短笛。', { type: 'material', id: 'wudao', amount: 3 })])
     ]
   )
 ]

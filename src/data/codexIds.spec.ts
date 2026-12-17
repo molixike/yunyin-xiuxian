@@ -23,16 +23,18 @@ import { PETS } from './pets'
 import { EVENTS } from './events'
 import { TALENTS } from './talents'
 import { DAOLU } from './daolu'
+import { QINGYUN_ARTIFACT, QINGYUN_TEMPLATES } from './qingyunSet'
 import type { CollectionCategory } from '@/stores/quests'
 
 /** 与 quests.sanitize 里那八行 dedupe 一一对应;新增类目时这里会先红 */
 const CATEGORIES: CollectionCategory[] = ['equip', 'gongfa', 'pill', 'artifact', 'pet', 'event', 'talent', 'daolu']
 
 const SOURCES: Record<CollectionCategory, { id: string }[]> = {
-  equip: EQUIPMENT_TEMPLATES,
+  // 青云遗篇九件不进模板本体,但入图鉴白名单(道源兑换件)
+  equip: [...EQUIPMENT_TEMPLATES, ...QINGYUN_TEMPLATES],
   gongfa: GONGFA,
   pill: PILLS,
-  artifact: ARTIFACTS,
+  artifact: [...ARTIFACTS, QINGYUN_ARTIFACT],
   pet: PETS,
   event: EVENTS,
   talent: TALENTS,

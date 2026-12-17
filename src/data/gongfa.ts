@@ -1,4 +1,4 @@
-/** 功法库 —— 69 部:主修 30 / 辅修 24 / 秘术 15,每境都有新东西可参(二创新增主修/辅修/秘术四部) */
+/** 功法库 —— 75 部:主修 32 / 辅修 27 / 秘术 16,每境都有新东西可参(二创两批新增十部) */
 import type { GongfaDef, GongfaType, QualityId, StatMods } from '@/types'
 
 function g(
@@ -717,6 +717,69 @@ export const GONGFA: GongfaDef[] = [
     '敛尽气机,装作凡人;打不过的架,从一开始就不打',
     { dodgeRate: 0.04, luck: 0.04 },
     { dodgeRate: 0.01, luck: 0.015 }
+  ),
+  // ---- 二创第四批:苍篁云剑诀/分神衍念诀/金身炼体诀/春雷蛰龙变/玉炼神诀/五行幻世道诀 ----
+  g(
+    'm_canghuang',
+    '苍篁云剑诀',
+    'main',
+    'divine',
+    10,
+    '苍篁老竹听潮而生,剑诀亦然;主修此诀时本命剑阵更盛,与苍篁听潮剑同持可叠加',
+    { cultivationSpeed: 0.36, attackPct: 0.32, critRate: 0.06, comboRate: 0.08 },
+    { cultivationSpeed: 0.04, attackPct: 0.03, critRate: 0.005 },
+    { element: 'metal', skill: { name: '苍篁潮剑', mult: 3.4, rate: 0.27 } }
+  ),
+  g(
+    's_fenshen_yannian',
+    '分神衍念诀',
+    'sub',
+    'spirit',
+    4,
+    '神识分而衍念,灵兽与傀儡同受一念牵引,本体稳坐阵后',
+    { beastPct: 0.1, accuracy: 0.04, expGain: 0.08 },
+    { beastPct: 0.012, accuracy: 0.005 }
+  ),
+  g(
+    's_jinshen',
+    '金身炼体诀',
+    'sub',
+    'earth',
+    6,
+    '以金石之气炼体,皮肉筋骨一层层镀上金光',
+    { defensePct: 0.22, maxHpPct: 0.2, damageReduction: 0.05 },
+    { defensePct: 0.02, maxHpPct: 0.018 }
+  ),
+  g(
+    'x_chunlei',
+    '春雷蛰龙变',
+    'secret',
+    'heaven',
+    7,
+    '蛰龙听春雷而起,变身一瞬,攻势如雷落九天',
+    { attackPct: 0.16, critRate: 0.05, critDamage: 0.2 },
+    { attackPct: 0.03, critRate: 0.008 }
+  ),
+  g(
+    's_lianshen',
+    '玉炼神诀',
+    'sub',
+    'immortal',
+    11,
+    '神识凝练如汞,散则满天星,聚则一线光',
+    { accuracy: 0.06, critRate: 0.03, cultivationSpeed: 0.16, expGain: 0.12 },
+    { cultivationSpeed: 0.02, expGain: 0.015 }
+  ),
+  g(
+    'm_wuxing',
+    '五行幻世道诀',
+    'main',
+    'divine',
+    20,
+    '五行轮转,幻世自生;五气朝元处,真幻难分',
+    { cultivationSpeed: 0.44, attackPct: 0.26, defensePct: 0.22, maxHpPct: 0.22, damageBonus: 0.04 },
+    { cultivationSpeed: 0.055, attackPct: 0.028, defensePct: 0.022 },
+    { element: 'chaos', skill: { name: '五行幻世', mult: 4.0, rate: 0.28 } }
   )
 ]
 
