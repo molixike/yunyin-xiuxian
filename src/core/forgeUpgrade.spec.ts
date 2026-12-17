@@ -297,6 +297,10 @@ describe('本命法宝', () => {
     expect(swordArrayCount(sword, 4, 900)).toBe(36)
     expect(swordArrayCount(sword, 2, 1000)).toBe(12)
     expect(swordArrayCount(shield, 4, 1000)).toBe(0)
+    // 混沌灵宝剑阵 72 口:须真仙境+温养 9 层,神品不进此档
+    expect(swordArrayCount(sword, 9, 900, 9)).toBe(72)
+    expect(swordArrayCount(sword, 9, 900, 8)).toBe(36)
+    expect(swordArrayCount(sword, 9, 800, 9)).toBe(24)
     const mods = benmingMods(sword, 0, 900, 0, 4)
     expect(mods.attackPct ?? 0).toBeGreaterThan(0.1)
     expect(mods.critRate ?? 0).toBeGreaterThanOrEqual(0.04)
@@ -428,20 +432,54 @@ describe('本命法宝', () => {
     expect(inv.effectiveRankOf('af_qingming_jian')).toBe(1)
   })
 
-  it('升品一路到神品封顶:每档重祭圆满,神品后无下一档', () => {
+  it('升品一路到混沌灵宝封顶:每档重祭圆满,混沌后无下一档', () => {
     const { inv, player } = promoteReady()
-    player.major = 9
-    for (let rank = 2; rank <= 8; rank += 1) {
+    player.major = 14
+    for (let rank = 2; rank <= 9; rank += 1) {
       inv.benmingWarmth = 1000
       inv.benmingGrade = 3
       expect(promoteBenming(), `升至 rank ${rank}`).toBe(true)
       expect(inv.effectiveRankOf('af_qingming_jian')).toBe(rank)
     }
+    // 混沌灵宝不在九档表内:组件口径回落神品,数值走 rank
     expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('divine')
+    const def = artifactDef('af_qingming_jian')!
+    const chaos = artifactValue(def, 9, 9).passive.attackPct!
+    const divine = artifactValue(def, 9, 8).passive.attackPct!
+    expect(chaos).toBeGreaterThan(divine)
     inv.benmingWarmth = 1000
     inv.benmingGrade = 3
     expect(benmingPromoteInfo()).toBeNull()
     expect(promoteBenming()).toBe(false)
+  })
+
+  it('混沌灵宝门槛:神品本命须神人境+温养十层+祭炼圆满', () => {
+    const { inv, player } = promoteReady()
+    inv.artifactQualityRank = { af_qingming_jian: 8 }
+    player.major = 9
+    inv.benmingWarmth = 1000
+    inv.benmingGrade = 3
+    expect(benmingPromoteInfo()!.req.rank).toBe(9)
+    expect(benmingPromoteInfo()!.missing).toContain('神人境')
+    expect(promoteBenming()).toBe(false)
+    player.major = 14
+    inv.benmingWarmth = 900
+    expect(benmingPromoteInfo()!.missing).toContain('温养 10 层')
+    inv.benmingWarmth = 1000
+    inv.benmingGrade = 2
+    expect(benmingPromoteInfo()!.missing).toContain('祭炼圆满')
+    inv.benmingGrade = 3
+    expect(benmingPromoteInfo()!.missing).toEqual([])
+    expect(promoteBenming()).toBe(true)
+    expect(inv.effectiveRankOf('af_qingming_jian')).toBe(9)
+    expect(inv.benmingGrade).toBe(0)
+  })
+
+  it('混沌灵宝不进掉落池:九档表不变,无法宝出生即混沌', async () => {
+    const { QUALITIES } = await import('@/data/qualities')
+    expect(QUALITIES.length).toBe(9)
+    expect(Math.max(...QUALITIES.map(q => q.rank))).toBe(8)
+    expect(ARTIFACTS.every(a => QUALITIES.some(q => q.id === a.quality))).toBe(true)
   })
 
   it('升品记在法宝本身:换主保留,重新认主仍在;轮回清除', () => {
@@ -469,8 +507,8 @@ describe('本命法宝', () => {
       af_xuangui_neijia: 5
     }
     inv.sanitize()
-    // 越界夹到神品;未知 id 与未拥有件丢弃;法宝本身不清
-    expect(inv.artifactQualityRank).toEqual({ af_qingming_jian: 8 })
+    // 越界夹到混沌灵宝;未知 id 与未拥有件丢弃;法宝本身不清
+    expect(inv.artifactQualityRank).toEqual({ af_qingming_jian: 9 })
     expect(inv.artifacts.some(a => a.defId === 'af_qingming_jian')).toBe(true)
     inv.artifactQualityRank = { af_qingming_jian: 0 }
     inv.sanitize()

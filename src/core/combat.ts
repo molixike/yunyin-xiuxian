@@ -236,7 +236,7 @@ export function resolveCombat(
   const tryStun = (target: Fighter): boolean => {
     const owned = (target.snap.artifacts ?? []).find(o => o.def.active.effect.type === 'purge')
     // 上限 0.9 写在 data/artifacts 里,不等于免疫
-    if (owned && rng.chance(artifactValue(owned.def, owned.level, owned.quality).active.amount)) {
+    if (owned && rng.chance(artifactValue(owned.def, owned.level, owned.qualityRank).active.amount)) {
       target.stats.artifactProcs += 1
       const who = target.snap.isPlayer ? '你' : `【${target.snap.name}】`
       push('proc', target.snap.isPlayer ? 'p' : 'e', `${who}的【${owned.def.name}】灵光一照,摄魂之力散于无形。`)
@@ -451,7 +451,7 @@ export function resolveCombat(
       if (round % art.active.interval !== 0) continue
       self.stats.artifactProcs += 1
       // 数值取自 artifactValue,与界面神通说明同源
-      const values = artifactValue(art, owned.level, owned.quality).active
+      const values = artifactValue(art, owned.level, owned.qualityRank).active
       if (eff.type === 'damage') {
         const dmgAmt = mulN(self.snap.attack, values.amount)
         applyDamage(self, foe, dmgAmt)

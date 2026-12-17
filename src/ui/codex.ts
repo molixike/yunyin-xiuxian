@@ -11,7 +11,7 @@ import { usePlayerStore } from '@/stores/player'
 import { LORE_MAX, LORE_STAGE_NAMES, MATERIALS, type MaterialDef } from '@/data/materials'
 import { GONGFA_BRANCHES, canEnlighten, type GongfaBranchDef } from '@/data/gongfaBranches'
 import { GONGFA_TYPE_NAMES, gongfaDef } from '@/data/gongfa'
-import { QUALITIES, qualityDef, qualityTextColor } from '@/data/qualities'
+import { QUALITIES, qualityColorByRank, qualityDef, qualityTextColor } from '@/data/qualities'
 import { artifactShapeMark, type ArtifactShapeMark } from './artifactShape'
 import {
   ARTIFACTS,
@@ -366,7 +366,7 @@ export function describeArtifact(
   def: ArtifactDef,
   level: number,
   collected: boolean,
-  quality: QualityId = def.quality
+  quality: QualityId | number = def.quality
 ): CodexEntry {
   const stage = artifactStage(level, collected)
   return {
@@ -380,7 +380,7 @@ export function describeArtifact(
      * 过不了 4.5:1(见 data/qualities 的 TEXT_COLOR 与 palette.spec 的角章判据)。
      * 同一册图鉴里同一个品阶的字色不该有两种 —— 玩家会把「颜色深一档」误读成品阶差异。
      */
-    color: qualityTextColor(quality),
+    color: typeof quality === 'number' && quality >= 9 ? qualityColorByRank(quality) : qualityTextColor(typeof quality === 'number' ? QUALITIES[Math.min(8, quality)]!.id : quality),
     // 神通性质:包里那枚性质印与这里同源,不复算
     shape: artifactShapeMark(def),
     stage,
@@ -459,7 +459,7 @@ export function artifactCodex(): CodexCat {
   const owned = new Set(quests.collections.artifact)
   const levelOf = new Map(inventory.artifacts.map(a => [a.defId, a.level]))
   const entries = ARTIFACTS.map(def => ({
-    ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id), inventory.effectiveQualityOf(def.id)),
+    ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id), inventory.effectiveRankOf(def.id)),
     luster: lusterOf(inventory.effectiveQualityOf(def.id)),
     icon: def.icon,
     foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`artifact:${def.id}`]) }

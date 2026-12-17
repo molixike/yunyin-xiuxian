@@ -754,8 +754,8 @@ export interface CombatantSnap {
   speed: number
   mods: StatMods
   skills: CombatSkill[]
-  /** 随身法宝(元婴起可佩两件);quality 为本命升品后的有效品阶,缺省出生品阶 */
-  artifacts?: { def: ArtifactDef; level: number; quality?: QualityId }[]
+  /** 随身法宝(元婴起可佩两件);qualityRank 为本命升品后的有效品阶 rank(9=混沌灵宝),缺省出生品阶 */
+  artifacts?: { def: ArtifactDef; level: number; qualityRank?: number }[]
   /** 已激活的流派组合技(见 data/comboArts.ts) */
   comboArt?: string
   /** Boss 战斗阶段(仅 Boss 携带) */

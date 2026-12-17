@@ -12,7 +12,7 @@
 import type { AnyStatKey, ArtifactDef, ArtifactEffect, ArtifactKind, QualityId, StatMods } from '@/types'
 import { formatPercent } from '@/utils/format'
 import { SHIELD_CAP_RATIO } from './constants'
-import { qualityDef } from './qualities'
+import { qualityDef, qualityMultByRank } from './qualities'
 
 function f(
   id: string,
@@ -873,6 +873,11 @@ export function artifactQualityMult(quality: QualityId): number {
   return Math.pow(qualityDef(quality).mult, ARTIFACT_QUALITY_EXP)
 }
 
+/** 按有效品阶 rank 的倍率(rank 9 = 混沌灵宝,只由本命升品养出) */
+export function artifactQualityMultByRank(rank: number): number {
+  return Math.pow(qualityMultByRank(rank), ARTIFACT_QUALITY_EXP)
+}
+
 /** 祭炼等级带来的效果倍率(越界等级钳回 0..上限) */
 export function artifactLevelMult(level: number): number {
   const lv = Math.max(0, Math.min(ARTIFACT_MAX_LEVEL, Math.floor(level || 0)))
@@ -896,11 +901,18 @@ export interface ArtifactEffectValues {
 /**
  * 法宝数值的唯一出口:基础值 × 品阶倍率 × 祭炼倍率(level)。
  * 属性汇总、背包卡片、图鉴、战斗、构筑模拟同读这一份,别处不再自乘。
- * quality 为本命升品后的有效品阶(二创第三批);缺省读 def.quality(出生品阶)。
+ * quality 为本命升品后的有效品阶(二创第三批):传 QualityId 或有效 rank
+ * (rank 9 = 混沌灵宝);缺省读 def.quality(出生品阶)。
  * 只有持有者语境(属性汇总/战斗/面板/图鉴本人那件)才传,数据表口径不传。
  */
-export function artifactValue(def: ArtifactDef, level = 0, quality: QualityId = def.quality): ArtifactValue {
-  const mult = artifactQualityMult(quality) * artifactLevelMult(level)
+export function artifactValue(
+  def: ArtifactDef,
+  level = 0,
+  quality: QualityId | number = def.quality
+): ArtifactValue {
+  const mult =
+    (typeof quality === 'number' ? artifactQualityMultByRank(quality) : artifactQualityMult(quality)) *
+    artifactLevelMult(level)
   const passive: StatMods = {}
   for (const k in def.passive) {
     const key = k as keyof StatMods
@@ -941,7 +953,7 @@ const CHENG_WORDS = ['一', '二', '三', '四', '五', '六', '七', '八', '�
  * 法宝神通在某祭炼等级下的说明:替换原说明里的数值,不另写模板。
  * 凡品零重时与原说明逐字相同(artifactEffects.spec 钉着,拿 desc 与 effect 对账)。
  */
-export function artifactActiveText(def: ArtifactDef, level = 0, quality: QualityId = def.quality): string {
+export function artifactActiveText(def: ArtifactDef, level = 0, quality: QualityId | number = def.quality): string {
   const values = artifactValue(def, level, quality).active
   const eff = def.active.effect
   if (eff.type === 'stun') return def.active.desc
@@ -995,7 +1007,7 @@ export interface ArtifactNextLevelGain {
 export function artifactNextLevelGain(
   def: ArtifactDef,
   level = 0,
-  quality: QualityId = def.quality
+  quality: QualityId | number = def.quality
 ): ArtifactNextLevelGain | null {
   const lv = Math.max(0, Math.min(ARTIFACT_MAX_LEVEL, Math.floor(level || 0)))
   if (lv >= ARTIFACT_MAX_LEVEL) return null

@@ -22,9 +22,9 @@ export function buildPlayerSnap(celestial = false): CombatantSnap {
   const endgame = useEndgameStore()
   const stats = celestial ? player.celestialStats : player.finalStats
   const artifacts = inventory.currentArtifacts
-    .map(a => ({ def: artifactDef(a.defId), level: a.level, quality: inventory.effectiveQualityOf(a.defId) }))
+    .map(a => ({ def: artifactDef(a.defId), level: a.level, qualityRank: inventory.effectiveRankOf(a.defId) }))
     .filter(
-      (x): x is { def: ArtifactDef; level: number; quality: ReturnType<typeof inventory.effectiveQualityOf> } =>
+      (x): x is { def: ArtifactDef; level: number; qualityRank: number } =>
         x.def !== undefined
     )
 

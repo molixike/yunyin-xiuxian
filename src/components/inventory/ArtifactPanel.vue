@@ -44,9 +44,12 @@
     </div>
     <!-- 本命升品(二创第三批):品阶一档一档升至神品;祭炼圆满+境界+温养三门槛 -->
     <div v-if="benmingDef" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span class="text-[11px] tabular" :style="{ color: qualityTextColor(inventory.effectiveQualityOf(benmingDef.id)) }">
-        {{ QUALITIES[inventory.effectiveRankOf(benmingDef.id)]?.name }}
-        <template v-if="promoteInfo">→ {{ QUALITIES[promoteInfo.req.rank]?.name }}</template>
+      <span
+        class="text-[11px] tabular"
+        :style="{ color: qualityColorByRank(inventory.effectiveRankOf(benmingDef.id)) }"
+      >
+        {{ qualityNameByRank(inventory.effectiveRankOf(benmingDef.id)) }}
+        <template v-if="promoteInfo">→ {{ qualityNameByRank(promoteInfo.req.rank) }}</template>
       </span>
       <template v-if="promoteInfo">
         <span class="text-[10px] text-ink-faint tabular">
@@ -64,7 +67,7 @@
           {{ promoteInfo.missing.join(' · ') }}
         </span>
       </template>
-      <span v-else class="text-[10px] text-ink-faint">已至神品</span>
+      <span v-else class="text-[10px] text-ink-faint">已至混沌灵宝</span>
     </div>
   </div>
   <div v-if="artifactRows.length" class="mt-2 space-y-2.5">
@@ -74,8 +77,8 @@
       :key="row.def.id"
       class="card-ink relative px-4 py-3"
       :style="{
-        borderColor: tint(qualityDef(row.quality).color, qualityTierStyle(row.quality).border),
-        background: tint(qualityDef(row.quality).color, 0.06)
+        borderColor: tint(qualityColorByRank(row.rank), qualityTierStyle(row.quality).border),
+        background: tint(qualityColorByRank(row.rank), 0.06)
       }"
     >
       <QualityAura :quality="row.quality" />
@@ -93,10 +96,16 @@
         <span
           class="font-kai text-[14px]"
           :class="{ 'q-plaque': row.plaque }"
-          :style="{ color: qualityTextColor(row.quality) }"
+          :style="{ color: row.rank >= 9 ? qualityColorByRank(row.rank) : qualityTextColor(row.quality) }"
           >{{ row.def.name }}</span
         >
-        <QualityTag :quality="row.quality" />
+        <span
+          v-if="row.rank >= 9"
+          class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] leading-none"
+          :style="{ color: qualityColorByRank(row.rank), borderColor: qualityColorByRank(row.rank) }"
+          >混沌灵宝</span
+        >
+        <QualityTag v-else :quality="row.quality" />
         <!-- 法宝等级称「重」不称「阶」:阶指地界与装备层级 -->
         <span class="ml-auto tabular text-[11px] text-gold-ink">{{ artifactLevelLabel(row.owned.level) }}</span>
       </div>
@@ -132,7 +141,7 @@
           <span class="artifact-shape__crest" :class="`artifact-shape__crest--${row.shape.crest}`" aria-hidden="true" />
           <span class="artifact-shape__name">{{ row.shape.dispositionName }}</span>
         </span>
-        <span class="text-violet-ink">「{{ row.def.active.name }}」:{{ artifactActiveText(row.def, row.owned.level, row.quality) }}</span>
+        <span class="text-violet-ink">「{{ row.def.active.name }}」:{{ artifactActiveText(row.def, row.owned.level, row.rank) }}</span>
       </p>
       <!--
         神通节奏:每隔几回合出手一次,是法宝之间最实质的差别之一
@@ -241,7 +250,7 @@ import { computed, ref } from 'vue'
 import { useInventoryStore } from '@/stores/inventory'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
-import { QUALITIES, qualityDef, qualityTextColor } from '@/data/qualities'
+import { qualityColorByRank, qualityDef, qualityNameByRank, qualityTextColor } from '@/data/qualities'
 import { shortageText } from '@/ui/resourceShortText'
 import { REALMS } from '@/data/realms'
 import {
@@ -305,7 +314,9 @@ const artifactSlots = computed(() => artifactSlotsFor(player.major))
 const benmingDef = computed(() => (inventory.benmingId ? artifactDef(inventory.benmingId) : undefined))
 const benmingLayer = computed(() => benmingWarmthLayer(inventory.benmingWarmth))
 const swordCount = computed(() =>
-  benmingDef.value ? swordArrayCount(benmingDef.value, player.major, inventory.benmingWarmth) : 0
+  benmingDef.value
+    ? swordArrayCount(benmingDef.value, player.major, inventory.benmingWarmth, inventory.effectiveRankOf(benmingDef.value.id))
+    : 0
 )
 const gradeCost = computed(() => benmingGradeCostNow())
 const promoteInfo = computed(() => benmingPromoteInfo())
@@ -333,6 +344,7 @@ const artifactRows = computed(() =>
         owned: a,
         def,
         quality,
+        rank: inventory.effectiveRankOf(a.defId),
         upCost,
         short,
         artPlan: artifactBatchPlan(a.defId),
@@ -395,7 +407,7 @@ function passiveLines(defId: string, level: number): string[] {
   const def = artifactDef(defId)
   if (!def) return []
   // 与属性汇总(store/inventory)同源
-  return Object.entries(artifactValue(def, level, inventory.effectiveQualityOf(defId)).passive).map(([k, v]) =>
+  return Object.entries(artifactValue(def, level, inventory.effectiveRankOf(defId)).passive).map(([k, v]) =>
     statModPhrase(k, v as number)
   )
 }
@@ -403,7 +415,7 @@ function passiveLines(defId: string, level: number): string[] {
 /** 下一重的账:被动逐项 + 神通主体 + 吸命回补;满重时为空 */
 function nextGainText(defId: string, level: number): string {
   const def = artifactDef(defId)
-  const gain = def ? artifactNextLevelGain(def, level, inventory.effectiveQualityOf(defId)) : null
+  const gain = def ? artifactNextLevelGain(def, level, inventory.effectiveRankOf(defId)) : null
   if (!gain) return ''
   const parts = gain.passive.map(p => {
     const caveat = statCaveat(p.key)

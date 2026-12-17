@@ -11,7 +11,7 @@ import {
   benmingWarmthLayer,
   type BenmingPromoteReq
 } from '@/data/benming'
-import { QUALITIES } from '@/data/qualities'
+import { qualityNameByRank } from '@/data/qualities'
 import { REALMS } from '@/data/realms'
 import { maxTierForMajor } from '@/data/regions'
 import { EQUIP_MAX_LEVEL_BASE } from '@/data/constants'
@@ -582,7 +582,7 @@ export function promoteBenming(): boolean {
   const info = benmingPromoteInfo()
   if (!info) {
     playSfx('warn')
-    ui.toast(inventory.benmingId ? '已至神品' : '未认本命', 'warn')
+    ui.toast(inventory.benmingId ? '已至混沌灵宝' : '未认本命', 'warn')
     return false
   }
   if (info.missing.length) {
@@ -595,7 +595,7 @@ export function promoteBenming(): boolean {
   resources.spendStone(info.cost.stone)
   if (!inventory.promoteBenming()) return false
   playSfx('success')
-  ui.toast(`升品${QUALITIES[info.req.rank]?.name ?? ''}`, 'success')
+  ui.toast(`升品${qualityNameByRank(info.req.rank)}`, 'success')
   return true
 }
 

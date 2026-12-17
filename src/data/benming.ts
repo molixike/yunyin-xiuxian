@@ -8,7 +8,7 @@
  */
 import type { ArtifactDef, QualityId, StatMods } from '@/types'
 import { artifactValue } from './artifacts'
-import { QUALITIES, qualityDef } from './qualities'
+import { CHAOS_RANK, QUALITIES, qualityDef } from './qualities'
 
 /** 认主门槛:金丹(major 2)——丹成之后方有丹田温养本命 */
 export const BENMING_UNLOCK_MAJOR = 2
@@ -40,9 +40,16 @@ export function benmingAmplify(warmthPoints: number, grade: number): number {
  * 金丹 12 口 / 元婴 24 口 / 化神 36 口,且温养层须达 3/6/9。
  * 返回当前可催动的口数(0 = 未成阵)。
  */
-export function swordArrayCount(def: ArtifactDef, major: number, warmthPoints: number): number {
+export function swordArrayCount(
+  def: ArtifactDef,
+  major: number,
+  warmthPoints: number,
+  qualityRank = 0
+): number {
   if (def.kind !== 'sword') return 0
   const layer = benmingWarmthLayer(warmthPoints)
+  // 混沌灵宝剑阵再进一档:72 口(升品后温养散三成,须重新温养回 9 层)
+  if (qualityRank >= CHAOS_RANK && major >= 9 && layer >= 9) return 72
   if (major >= 4 && layer >= 9) return 36
   if (major >= 3 && layer >= 6) return 24
   if (major >= 2 && layer >= 3) return 12
@@ -51,6 +58,7 @@ export function swordArrayCount(def: ArtifactDef, major: number, warmthPoints: n
 
 /** 剑阵加成:12 口攻+3% / 24 口攻+6%暴+2% / 36 口攻+10%暴+4% */
 export function swordArrayMods(count: number): StatMods {
+  if (count >= 72) return { attackPct: 0.14, critRate: 0.06 }
   if (count >= 36) return { attackPct: 0.1, critRate: 0.04 }
   if (count >= 24) return { attackPct: 0.06, critRate: 0.02 }
   if (count >= 12) return { attackPct: 0.03 }
@@ -67,7 +75,7 @@ export function benmingMods(
   warmthPoints: number,
   grade: number,
   major: number,
-  quality: QualityId = def.quality
+  quality: QualityId | number = def.quality
 ): StatMods {
   const amp = benmingAmplify(warmthPoints, grade)
   const out: StatMods = {}
@@ -78,7 +86,9 @@ export function benmingMods(
       out[key] = (passive[key] ?? 0) * amp
     }
   }
-  const array = swordArrayMods(swordArrayCount(def, major, warmthPoints))
+  const array = swordArrayMods(
+    swordArrayCount(def, major, warmthPoints, typeof quality === 'number' ? quality : qualityDef(quality).rank)
+  )
   for (const k in array) {
     const key = k as keyof StatMods
     out[key] = (out[key] ?? 0) + (array[key] ?? 0)
@@ -135,24 +145,27 @@ export const BENMING_PROMOTE_REQS: readonly BenmingPromoteReq[] = [
   { rank: 5, major: 5, warmthLayer: 8, ore: 640, dust: 320, stoneAmount: 2560 },
   { rank: 6, major: 6, warmthLayer: 9, ore: 1280, dust: 640, stoneAmount: 5120 },
   { rank: 7, major: 7, warmthLayer: 9, ore: 2560, dust: 1280, stoneAmount: 10240 },
-  { rank: 8, major: 9, warmthLayer: 10, ore: 5120, dust: 2560, stoneAmount: 20480 }
+  { rank: 8, major: 9, warmthLayer: 10, ore: 5120, dust: 2560, stoneAmount: 20480 },
+  // 混沌灵宝:神界(神人境)起,全系统最贵一档;只由神品本命升品养出
+  { rank: 9, major: 14, warmthLayer: 10, ore: 10240, dust: 5120, stoneAmount: 40960 }
 ]
 
 /** 升品后温养保留比例(散去三成,须重新温养回门槛) */
 export const BENMING_PROMOTE_WARMTH_KEEP = 0.7
 
-/** 有效品阶 rank:升品覆盖与出生品阶取高,夹在 [出生, 神品] */
+/** 有效品阶 rank:升品覆盖与出生品阶取高,夹在 [出生, 混沌灵宝] */
 export function effectiveArtifactRank(def: ArtifactDef, overrideRank: number | undefined): number {
   const base = qualityDef(def.quality).rank
   if (typeof overrideRank !== 'number' || !Number.isFinite(overrideRank)) return base
-  return Math.max(base, Math.min(QUALITIES.length - 1, Math.floor(overrideRank)))
+  return Math.max(base, Math.min(CHAOS_RANK, Math.floor(overrideRank)))
 }
 
 export function effectiveArtifactQuality(def: ArtifactDef, overrideRank: number | undefined): QualityId {
-  return QUALITIES[effectiveArtifactRank(def, overrideRank)]!.id
+  // 混沌灵宝不在九档表内:组件口径回落神品,数值与显示名走 rank
+  return QUALITIES[Math.min(QUALITIES.length - 1, effectiveArtifactRank(def, overrideRank))]!.id
 }
 
-/** 下一档升品要求;已神品返回 null */
+/** 下一档升品要求;已混沌灵宝返回 null */
 export function benmingPromoteReq(currentRank: number): BenmingPromoteReq | null {
   return BENMING_PROMOTE_REQS.find(r => r.rank === currentRank + 1) ?? null
 }

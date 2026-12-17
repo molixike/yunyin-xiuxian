@@ -4,7 +4,7 @@
  * 只做映射与文案,不读 store、不改状态:需要状态的调用方把状态传进来。
  */
 import type { ArtifactDef, EquipmentTemplate, GongfaDef, PetDef, PillDef, QualityId } from '@/types'
-import { qualityDef } from '@/data/qualities'
+import { qualityDef, qualityNameByRank } from '@/data/qualities'
 import { pillQualityName } from '@/data/pills'
 import { EQUIP_SLOT_NAMES } from '@/data/equipment'
 import { artifactActiveText, artifactValue } from '@/data/artifacts'
@@ -49,7 +49,7 @@ export function equipMetaText(t: EquipmentTemplate): string {
 // ============ 法宝 ============
 
 /** 法宝的功用:被动(按祭炼等级放大)+ 神通说明(同一套缩放与封顶,见 artifactActiveText) */
-export function artifactFuncText(a: ArtifactDef, level = 0, quality: QualityId = a.quality): string {
+export function artifactFuncText(a: ArtifactDef, level = 0, quality: QualityId | number = a.quality): string {
   const passive = modsText(artifactValue(a, level, quality).passive)
   const lines: string[] = []
   if (passive) lines.push(`被动:${passive}`)
@@ -69,8 +69,9 @@ export function artifactFuncText(a: ArtifactDef, level = 0, quality: QualityId =
  * 法宝的出处一行:品质 · 界域 · 从哪一阶起可现世。
  * 与装备「一阶一名」刻意不同:法宝是收藏品,升阶靠祭炼。
  */
-export function artifactMetaText(a: ArtifactDef, quality: QualityId = a.quality): string {
-  return `${qualityDef(quality).name} · ${worldNameOfTier(a.fromTier)} · ${a.fromTier} 阶起`
+export function artifactMetaText(a: ArtifactDef, quality: QualityId | number = a.quality): string {
+  const name = typeof quality === 'number' ? qualityNameByRank(quality) : qualityDef(quality).name
+  return `${name} · ${worldNameOfTier(a.fromTier)} · ${a.fromTier} 阶起`
 }
 
 // ============ 功法 ============

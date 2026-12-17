@@ -36,7 +36,7 @@ const INVESTED_DUST_MAX = 20_000
 const INVESTED_STONE_MAX = gn(1.2e12)
 import { EQUIP_SLOTS, MAX_EQUIP_TIER, equipmentTemplate } from '@/data/equipment'
 import { pillDef } from '@/data/pills'
-import { QUALITIES } from '@/data/qualities'
+import { CHAOS_RANK, QUALITIES } from '@/data/qualities'
 import { affixDef } from '@/data/affixes'
 import { asArray, asBoundedGNum, asFiniteNumber, asNumberRecord, asRecord, asStringArray, truncateCodePoints } from '@/utils/saveShape'
 
@@ -253,7 +253,7 @@ export const useInventoryStore = defineStore(
         : 0
       benmingSwapAt.value = asFiniteNumber(benmingSwapAt.value, 0, 0, 4102444800000)
       benmingMajor.value = Math.floor(asFiniteNumber(benmingMajor.value, 0, 0, 20))
-      // 升品覆盖:未知 id 丢弃;rank 夹在 [出生品阶, 神品],不高于出生者不存(与无覆盖同义)
+      // 升品覆盖:未知 id 丢弃;rank 夹在 [出生品阶, 混沌灵宝],不高于出生者不存(与无覆盖同义)
       const cleanRank: Record<string, number> = {}
       for (const [id, rank] of Object.entries(asNumberRecord(artifactQualityRank.value, 0))) {
         const def = artifactDef(id)
@@ -317,7 +317,7 @@ export const useInventoryStore = defineStore(
       for (const art of currentArtifacts.value) {
         const def = artifactDef(art.defId)
         if (!def) continue
-        const quality = effectiveQualityOf(art.defId)
+        const quality = effectiveRankOf(art.defId)
         // 与背包卡片、图鉴、战斗同源:artifactValue(升品后按有效品阶)
         sources.push(artifactValue(def, art.level, quality).passive)
         // 本命随身才温养作数:温养/升阶放大 + 剑阵(data/benming 单源)
@@ -509,7 +509,7 @@ export const useInventoryStore = defineStore(
       const def = artifactDef(benmingId.value)
       if (!def) return false
       const next = effectiveRankOf(benmingId.value) + 1
-      if (next > QUALITIES.length - 1) return false
+      if (next > CHAOS_RANK) return false // 混沌灵宝封顶
       artifactQualityRank.value = { ...artifactQualityRank.value, [benmingId.value]: next }
       benmingGrade.value = 0
       benmingWarmth.value = Math.floor(benmingWarmth.value * BENMING_PROMOTE_WARMTH_KEEP)

@@ -59,3 +59,28 @@ export function isRareQuality(q: QualityDef): boolean {
 
 /** 玄品 rank:层级加成封顶档 */
 export const PROFOUND_RANK = QUALITIES.find(q => q.id === 'profound')!.rank
+
+/**
+ * 混沌灵宝(二创第三批追加):神品之上的终局档,只由本命升品养出。
+ * 刻意不进 QUALITIES 九档表:掉落权重/品质窗口/词条条数全不沾,
+ * 任何掉落池、锻造、坊市都出不来;装备/功法/丹药仍九档封顶神品。
+ * 只以 rank 9 的形式存在于本命有效品阶覆盖里,数值经 artifactValue 同一出口。
+ */
+export const CHAOS_RANK = 9
+export const CHAOS_QUALITY = { rank: CHAOS_RANK, name: '混沌灵宝', mult: 13.5, color: 'var(--color-violet-ink)' } as const
+
+/** 按 rank 取品质倍率(0..8 走九档表,9 为混沌灵宝) */
+export function qualityMultByRank(rank: number): number {
+  if (rank >= CHAOS_RANK) return CHAOS_QUALITY.mult
+  return QUALITIES[Math.max(0, Math.floor(rank || 0))]?.mult ?? 1
+}
+
+export function qualityNameByRank(rank: number): string {
+  if (rank >= CHAOS_RANK) return CHAOS_QUALITY.name
+  return QUALITIES[Math.max(0, Math.floor(rank || 0))]?.name ?? QUALITIES[0]!.name
+}
+
+export function qualityColorByRank(rank: number): string {
+  if (rank >= CHAOS_RANK) return CHAOS_QUALITY.color
+  return QUALITIES[Math.max(0, Math.floor(rank || 0))]?.color ?? QUALITIES[0]!.color
+}
