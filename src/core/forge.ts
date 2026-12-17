@@ -3,7 +3,17 @@ import type { ArtifactDef, EquipmentInstance, GNum } from '@/types'
 import { qualityDef } from '@/data/qualities'
 import { equipmentTemplate } from '@/data/equipment'
 import { artifactDef, artifactSlotsFor, ARTIFACT_MAX_LEVEL, ARTIFACT_UP_STONE_TIER, ARTIFACT_UP_WUDAO_BASE } from '@/data/artifacts'
-import { BENMING_UNLOCK_MAJOR, benmingGradeCost } from '@/data/benming'
+import {
+  BENMING_MAX_GRADE,
+  BENMING_UNLOCK_MAJOR,
+  benmingGradeCost,
+  benmingPromoteReq,
+  benmingWarmthLayer,
+  type BenmingPromoteReq
+} from '@/data/benming'
+import { QUALITIES } from '@/data/qualities'
+import { REALMS } from '@/data/realms'
+import { maxTierForMajor } from '@/data/regions'
 import { EQUIP_MAX_LEVEL_BASE } from '@/data/constants'
 import { stoneByTier, upgradeCost } from './formulas'
 import { add, gn, gnZero, isZero, mulN, subClamp } from '@/utils/gnum'
@@ -525,6 +535,67 @@ export function gradeUpBenming(): boolean {
   inventory.gradeUpBenming()
   playSfx('success')
   ui.toast('祭炼升阶', 'success')
+  return true
+}
+
+/** 本命升品(二创第三批):当前→下一品阶、门槛与成本、逐项缺口;界面与结算共用 */
+export interface BenmingPromoteInfo {
+  def: ArtifactDef
+  currentRank: number
+  req: BenmingPromoteReq
+  cost: { ore: number; dust: number; stone: GNum }
+  /** 逐项缺口文案(空 = 可升) */
+  missing: string[]
+}
+
+export function benmingPromoteInfo(): BenmingPromoteInfo | null {
+  const inventory = useInventoryStore()
+  const player = usePlayerStore()
+  const resources = useResourcesStore()
+  if (!inventory.benmingId) return null
+  const def = artifactDef(inventory.benmingId)
+  if (!def) return null
+  const currentRank = inventory.effectiveRankOf(def.id)
+  const req = benmingPromoteReq(currentRank)
+  if (!req) return null
+  const cost = {
+    ore: req.ore,
+    dust: req.dust,
+    stone: stoneByTier(maxTierForMajor(req.major), req.stoneAmount)
+  }
+  const missing: string[] = []
+  if (player.major < req.major) missing.push(`${REALMS[req.major]?.name ?? ''}境`)
+  if (benmingWarmthLayer(inventory.benmingWarmth) < req.warmthLayer) {
+    missing.push(`温养 ${req.warmthLayer} 层`)
+  }
+  if (inventory.benmingGrade < BENMING_MAX_GRADE) missing.push('祭炼圆满')
+  if (!resources.hasSmall('ore', cost.ore)) missing.push(`玄铁尚差 ${cost.ore - resources.ore}`)
+  if (!resources.hasSmall('dust', cost.dust)) missing.push(`器灵尘尚差 ${cost.dust - resources.dust}`)
+  if (!resources.hasStone(cost.stone)) missing.push('灵石不足')
+  return { def, currentRank, req, cost, missing }
+}
+
+export function promoteBenming(): boolean {
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const info = benmingPromoteInfo()
+  if (!info) {
+    playSfx('warn')
+    ui.toast(inventory.benmingId ? '已至神品' : '未认本命', 'warn')
+    return false
+  }
+  if (info.missing.length) {
+    playSfx('warn')
+    ui.toast(info.missing[0]!, 'warn')
+    return false
+  }
+  resources.spendSmall('ore', info.cost.ore)
+  resources.spendSmall('dust', info.cost.dust)
+  resources.spendStone(info.cost.stone)
+  if (!inventory.promoteBenming()) return false
+  playSfx('success')
+  ui.toast(`升品${QUALITIES[info.req.rank]?.name ?? ''}`, 'success')
   return true
 }
 

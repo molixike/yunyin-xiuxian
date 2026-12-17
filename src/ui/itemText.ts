@@ -3,7 +3,7 @@
  * 数值一律从表里现算,不另写一份;需要等级的(法宝祭炼)按传进来的等级给(见 artifactActiveText)。
  * 只做映射与文案,不读 store、不改状态:需要状态的调用方把状态传进来。
  */
-import type { ArtifactDef, EquipmentTemplate, GongfaDef, PetDef, PillDef } from '@/types'
+import type { ArtifactDef, EquipmentTemplate, GongfaDef, PetDef, PillDef, QualityId } from '@/types'
 import { qualityDef } from '@/data/qualities'
 import { pillQualityName } from '@/data/pills'
 import { EQUIP_SLOT_NAMES } from '@/data/equipment'
@@ -49,8 +49,8 @@ export function equipMetaText(t: EquipmentTemplate): string {
 // ============ 法宝 ============
 
 /** 法宝的功用:被动(按祭炼等级放大)+ 神通说明(同一套缩放与封顶,见 artifactActiveText) */
-export function artifactFuncText(a: ArtifactDef, level = 0): string {
-  const passive = modsText(artifactValue(a, level).passive)
+export function artifactFuncText(a: ArtifactDef, level = 0, quality: QualityId = a.quality): string {
+  const passive = modsText(artifactValue(a, level, quality).passive)
   const lines: string[] = []
   if (passive) lines.push(`被动:${passive}`)
   /*
@@ -61,7 +61,7 @@ export function artifactFuncText(a: ArtifactDef, level = 0): string {
    * 节奏的算法与面板同源(见 ui/artifactCadence),不在这里另算一遍。
    */
   const cadence = cadenceMark(a)
-  lines.push(`神通「${a.active.name}」(${cadence.label}):${artifactActiveText(a, level)}`)
+  lines.push(`神通「${a.active.name}」(${cadence.label}):${artifactActiveText(a, level, quality)}`)
   return lines.join('\n')
 }
 
@@ -69,8 +69,8 @@ export function artifactFuncText(a: ArtifactDef, level = 0): string {
  * 法宝的出处一行:品质 · 界域 · 从哪一阶起可现世。
  * 与装备「一阶一名」刻意不同:法宝是收藏品,升阶靠祭炼。
  */
-export function artifactMetaText(a: ArtifactDef): string {
-  return `${qualityDef(a.quality).name} · ${worldNameOfTier(a.fromTier)} · ${a.fromTier} 阶起`
+export function artifactMetaText(a: ArtifactDef, quality: QualityId = a.quality): string {
+  return `${qualityDef(quality).name} · ${worldNameOfTier(a.fromTier)} · ${a.fromTier} 阶起`
 }
 
 // ============ 功法 ============

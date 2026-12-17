@@ -3,7 +3,7 @@
     <span class="shrink-0 text-[11px] text-ink-soft">随身</span>
     <template v-for="(row, k) in artifactSlotRows" :key="k">
       <div class="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-dashed border-ink/20 bg-paper-deep/50">
-        <GameIcon v-if="row" :name="row.def.icon" :size="20" :style="{ color: qualityDef(row.def.quality).color }" />
+        <GameIcon v-if="row" :name="row.def.icon" :size="20" :style="{ color: qualityDef(inventory.effectiveQualityOf(row.def.id)).color }" />
         <span v-else class="font-kai text-[11px] text-ink-faint">空</span>
       </div>
     </template>
@@ -42,6 +42,30 @@
         <template v-else>祭炼已满</template>
       </button>
     </div>
+    <!-- 本命升品(二创第三批):品阶一档一档升至神品;祭炼圆满+境界+温养三门槛 -->
+    <div v-if="benmingDef" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="text-[11px] tabular" :style="{ color: qualityTextColor(inventory.effectiveQualityOf(benmingDef.id)) }">
+        {{ QUALITIES[inventory.effectiveRankOf(benmingDef.id)]?.name }}
+        <template v-if="promoteInfo">→ {{ QUALITIES[promoteInfo.req.rank]?.name }}</template>
+      </span>
+      <template v-if="promoteInfo">
+        <span class="text-[10px] text-ink-faint tabular">
+          需{{ REALMS[promoteInfo.req.major]?.name }}境 · 温养 {{ promoteInfo.req.warmthLayer }} 层 · 祭炼圆满
+        </span>
+        <button
+          class="btn-ghost ml-auto shrink-0 !px-2.5 !py-1 !text-[11px] tabular"
+          :disabled="promoteInfo.missing.length > 0"
+          @click="promoteBenming()"
+        >
+          升品(玄铁 {{ promoteInfo.cost.ore }} · 尘 {{ promoteInfo.cost.dust }} · 灵石
+          {{ formatGN(promoteInfo.cost.stone) }})
+        </button>
+        <span v-if="promoteInfo.missing.length" class="w-full text-right text-[10px] text-cinnabar tabular">
+          {{ promoteInfo.missing.join(' · ') }}
+        </span>
+      </template>
+      <span v-else class="text-[10px] text-ink-faint">已至神品</span>
+    </div>
   </div>
   <div v-if="artifactRows.length" class="mt-2 space-y-2.5">
     <!-- 底色固定 6%,不随档加深:密卡深底会压低正文对比度;档位线索交给边框与角章 -->
@@ -50,29 +74,29 @@
       :key="row.def.id"
       class="card-ink relative px-4 py-3"
       :style="{
-        borderColor: tint(qualityDef(row.def.quality).color, qualityTierStyle(row.def.quality).border),
-        background: tint(qualityDef(row.def.quality).color, 0.06)
+        borderColor: tint(qualityDef(row.quality).color, qualityTierStyle(row.quality).border),
+        background: tint(qualityDef(row.quality).color, 0.06)
       }"
     >
-      <QualityAura :quality="row.def.quality" />
+      <QualityAura :quality="row.quality" />
       <!-- 最上档质感:四角御纹 + 流光 -->
-      <span v-if="lusterOf(row.def.quality)" class="luster-cornice" aria-hidden="true" />
-      <span v-if="lusterOf(row.def.quality)" class="luster-sheen" aria-hidden="true" />
+      <span v-if="lusterOf(row.quality)" class="luster-cornice" aria-hidden="true" />
+      <span v-if="lusterOf(row.quality)" class="luster-sheen" aria-hidden="true" />
       <!-- 满重:与品阶光环分开的一套形状(顶边横杠),见 ui/masteryMark -->
       <span v-if="row.mastery" class="mastery-bar" :title="row.mastery.label" />
       <span v-if="row.rare" class="absolute right-2 top-2 leading-none">
-        <QualitySeal :quality="row.def.quality" :size="16" />
+        <QualitySeal :quality="row.quality" :size="16" />
       </span>
       <!-- pr-3:给右上 16px 角章让位,否则与重数叠字 -->
       <div class="flex items-center gap-2" :class="{ 'pr-3': row.rare }">
-        <GameIcon :name="row.def.icon" :size="18" :style="{ color: qualityDef(row.def.quality).color }" />
+        <GameIcon :name="row.def.icon" :size="18" :style="{ color: qualityDef(row.quality).color }" />
         <span
           class="font-kai text-[14px]"
           :class="{ 'q-plaque': row.plaque }"
-          :style="{ color: qualityTextColor(row.def.quality) }"
+          :style="{ color: qualityTextColor(row.quality) }"
           >{{ row.def.name }}</span
         >
-        <QualityTag :quality="row.def.quality" />
+        <QualityTag :quality="row.quality" />
         <!-- 法宝等级称「重」不称「阶」:阶指地界与装备层级 -->
         <span class="ml-auto tabular text-[11px] text-gold-ink">{{ artifactLevelLabel(row.owned.level) }}</span>
       </div>
@@ -108,7 +132,7 @@
           <span class="artifact-shape__crest" :class="`artifact-shape__crest--${row.shape.crest}`" aria-hidden="true" />
           <span class="artifact-shape__name">{{ row.shape.dispositionName }}</span>
         </span>
-        <span class="text-violet-ink">「{{ row.def.active.name }}」:{{ artifactActiveText(row.def, row.owned.level) }}</span>
+        <span class="text-violet-ink">「{{ row.def.active.name }}」:{{ artifactActiveText(row.def, row.owned.level, row.quality) }}</span>
       </p>
       <!--
         神通节奏:每隔几回合出手一次,是法宝之间最实质的差别之一
@@ -198,9 +222,9 @@
       class="flex items-center gap-2 rounded-md border border-ink/10 px-3 py-2"
     >
       <GameIcon :name="row.def.icon" :size="16" :style="{ color: qualityDef(row.def.quality).color }" />
-      <span class="font-kai text-[13px]">{{ row.def.name }}</span>
+      <span class="shrink-0 whitespace-nowrap font-kai text-[13px]">{{ row.def.name }}</span>
       <QualityTag :quality="row.def.quality" />
-      <button class="btn-ghost ml-auto shrink-0 !px-2.5 !py-1 !text-[11px] tabular" @click="craftArtifact(row.def.id)">
+      <button class="btn-ghost ml-auto min-w-0 !px-2.5 !py-1 !text-[11px] tabular" @click="craftArtifact(row.def.id)">
         锻造(玄铁 {{ row.cost.ore }} · 尘 {{ row.cost.dust }} · 灵石 {{ formatGN(row.cost.stone) }})
       </button>
     </div>
@@ -217,7 +241,7 @@ import { computed, ref } from 'vue'
 import { useInventoryStore } from '@/stores/inventory'
 import { usePlayerStore } from '@/stores/player'
 import { useUiStore } from '@/stores/ui'
-import { qualityDef, qualityTextColor } from '@/data/qualities'
+import { QUALITIES, qualityDef, qualityTextColor } from '@/data/qualities'
 import { shortageText } from '@/ui/resourceShortText'
 import { REALMS } from '@/data/realms'
 import {
@@ -240,6 +264,8 @@ import {
   bindBenming,
   artifactCraftCost,
   artifactShortfall,
+  benmingPromoteInfo,
+  promoteBenming,
   artifactUpCost,
   craftArtifact,
   gradeUpBenming,
@@ -282,6 +308,7 @@ const swordCount = computed(() =>
   benmingDef.value ? swordArrayCount(benmingDef.value, player.major, inventory.benmingWarmth) : 0
 )
 const gradeCost = computed(() => benmingGradeCostNow())
+const promoteInfo = computed(() => benmingPromoteInfo())
 const craftableRows = computed(() =>
   ARTIFACTS.filter(d => d.craftable && !inventory.artifacts.some(a => a.defId === d.id)).map(def => ({
     def,
@@ -301,15 +328,17 @@ const artifactRows = computed(() =>
       const upCost = artifactUpCost(a.defId)
       const short = upCost ? artifactShortfall(upCost) : null
       const def = artifactDef(a.defId)!
+      const quality = inventory.effectiveQualityOf(a.defId)
       return {
         owned: a,
         def,
+        quality,
         upCost,
         short,
         artPlan: artifactBatchPlan(a.defId),
         equipped: inventory.equippedArtifacts.includes(a.defId),
-        rare: isRareQuality(def.quality),
-        plaque: qualityAura(def.quality).plaque,
+        rare: isRareQuality(quality),
+        plaque: qualityAura(quality).plaque,
         /** 满重标记:与品阶分开的一套形制 */
         mastery: artifactMastery(a.level),
         /** 神通节奏形制:每隔几回合出手一次(见 ui/artifactCadence) */
@@ -326,7 +355,7 @@ const artifactRows = computed(() =>
     // 与行囊同一套排法:品质降序 → 祭炼高者在前
     .sort(
       (a, b) =>
-        qualityDef(b.def.quality).rank - qualityDef(a.def.quality).rank ||
+        qualityDef(b.quality).rank - qualityDef(a.quality).rank ||
         b.owned.level - a.owned.level ||
         a.def.name.localeCompare(b.def.name)
     )
@@ -366,13 +395,15 @@ function passiveLines(defId: string, level: number): string[] {
   const def = artifactDef(defId)
   if (!def) return []
   // 与属性汇总(store/inventory)同源
-  return Object.entries(artifactValue(def, level).passive).map(([k, v]) => statModPhrase(k, v as number))
+  return Object.entries(artifactValue(def, level, inventory.effectiveQualityOf(defId)).passive).map(([k, v]) =>
+    statModPhrase(k, v as number)
+  )
 }
 
 /** 下一重的账:被动逐项 + 神通主体 + 吸命回补;满重时为空 */
 function nextGainText(defId: string, level: number): string {
   const def = artifactDef(defId)
-  const gain = def ? artifactNextLevelGain(def, level) : null
+  const gain = def ? artifactNextLevelGain(def, level, inventory.effectiveQualityOf(defId)) : null
   if (!gain) return ''
   const parts = gain.passive.map(p => {
     const caveat = statCaveat(p.key)

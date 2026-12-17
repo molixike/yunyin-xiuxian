@@ -6,8 +6,9 @@
  * 口数由境界与温养层共同解锁。全部加成封顶、入原曲线:满温养+满阶
  * 约等于该法宝被动再放大三成,不盖过祭炼重数与品阶两条主轴。
  */
-import type { ArtifactDef, StatMods } from '@/types'
+import type { ArtifactDef, QualityId, StatMods } from '@/types'
 import { artifactValue } from './artifacts'
+import { QUALITIES, qualityDef } from './qualities'
 
 /** 认主门槛:金丹(major 2)——丹成之后方有丹田温养本命 */
 export const BENMING_UNLOCK_MAJOR = 2
@@ -65,12 +66,13 @@ export function benmingMods(
   level: number,
   warmthPoints: number,
   grade: number,
-  major: number
+  major: number,
+  quality: QualityId = def.quality
 ): StatMods {
   const amp = benmingAmplify(warmthPoints, grade)
   const out: StatMods = {}
   if (amp > 0) {
-    const passive = artifactValue(def, level).passive
+    const passive = artifactValue(def, level, quality).passive
     for (const k in passive) {
       const key = k as keyof StatMods
       out[key] = (passive[key] ?? 0) * amp
@@ -96,3 +98,61 @@ export function benmingGradeCost(
 }
 
 export const BENMING_GRADE_NAMES = ['未祭', '初祭', '精祭', '圆满祭'] as const
+
+/**
+ * 本命升品(二创第三批):仅当前本命可升,一档一档至神品封顶。
+ *
+ * 三重门槛:境界随目标品阶抬升(良/精金丹、灵元婴、玄化神、地炼虚、
+ * 天合体、仙大乘、神真仙);温养层数随档抬升,神品须十层满;
+ * 祭炼须圆满(grade=3),升品后祭炼归零重祭、温养散去三成——
+ * 养成循环靠这两条,不靠把材料价抬到不可达。
+ *
+ * 材料标定:玄铁产出约 112/时(214 胜/时 × 0.35 掉率 × 1.5,见 economySim
+ * 同口径)+ 灵田至多 36/时;神品一档 5120 玄铁约 35~46 小时量级,
+ * 良→神累计玄铁 10200、器灵尘 5100,另每档重祭三阶耗玄铁 280。
+ * 灵石按 stoneByTier(该境最高层级, stoneAmount) 折算(服务层),
+ * 神品约 9.2e9,真仙境灵石产出约 9.7e8/时,约 9.5 小时——
+ * 灵石不是绑定约束,玄铁/温养/重祭才是,免得升品变成纯刷石。
+ */
+export interface BenmingPromoteReq {
+  /** 目标品阶 rank(1 良 .. 8 神) */
+  rank: number
+  /** 境界门槛 major */
+  major: number
+  /** 温养层数门槛 */
+  warmthLayer: number
+  ore: number
+  dust: number
+  /** 灵石折算量:stoneByTier(maxTierForMajor(major), stoneAmount) */
+  stoneAmount: number
+}
+
+export const BENMING_PROMOTE_REQS: readonly BenmingPromoteReq[] = [
+  { rank: 1, major: 2, warmthLayer: 3, ore: 40, dust: 20, stoneAmount: 160 },
+  { rank: 2, major: 2, warmthLayer: 5, ore: 80, dust: 40, stoneAmount: 320 },
+  { rank: 3, major: 3, warmthLayer: 6, ore: 160, dust: 80, stoneAmount: 640 },
+  { rank: 4, major: 4, warmthLayer: 7, ore: 320, dust: 160, stoneAmount: 1280 },
+  { rank: 5, major: 5, warmthLayer: 8, ore: 640, dust: 320, stoneAmount: 2560 },
+  { rank: 6, major: 6, warmthLayer: 9, ore: 1280, dust: 640, stoneAmount: 5120 },
+  { rank: 7, major: 7, warmthLayer: 9, ore: 2560, dust: 1280, stoneAmount: 10240 },
+  { rank: 8, major: 9, warmthLayer: 10, ore: 5120, dust: 2560, stoneAmount: 20480 }
+]
+
+/** 升品后温养保留比例(散去三成,须重新温养回门槛) */
+export const BENMING_PROMOTE_WARMTH_KEEP = 0.7
+
+/** 有效品阶 rank:升品覆盖与出生品阶取高,夹在 [出生, 神品] */
+export function effectiveArtifactRank(def: ArtifactDef, overrideRank: number | undefined): number {
+  const base = qualityDef(def.quality).rank
+  if (typeof overrideRank !== 'number' || !Number.isFinite(overrideRank)) return base
+  return Math.max(base, Math.min(QUALITIES.length - 1, Math.floor(overrideRank)))
+}
+
+export function effectiveArtifactQuality(def: ArtifactDef, overrideRank: number | undefined): QualityId {
+  return QUALITIES[effectiveArtifactRank(def, overrideRank)]!.id
+}
+
+/** 下一档升品要求;已神品返回 null */
+export function benmingPromoteReq(currentRank: number): BenmingPromoteReq | null {
+  return BENMING_PROMOTE_REQS.find(r => r.rank === currentRank + 1) ?? null
+}

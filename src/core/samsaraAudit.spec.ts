@@ -381,7 +381,8 @@ describe('轮回审计 · 跨店持久化分片最小完备', () => {
     },
     inventory: {
       items: 'reset', equipped: 'reset', pills: 'reset', artifacts: 'reset', equippedArtifacts: 'reset',
-      benmingId: 'reset', benmingWarmth: 'reset', benmingGrade: 'reset', benmingSwapAt: 'reset', benmingMajor: 'reset'
+      benmingId: 'reset', benmingWarmth: 'reset', benmingGrade: 'reset', benmingSwapAt: 'reset', benmingMajor: 'reset',
+      artifactQualityRank: 'reset'
     },
     cultivation: {
       // learned 半留(carryGongfa 归零回一层);主/副/悟道分支属「记得门类」,保留

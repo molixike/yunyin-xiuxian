@@ -12,17 +12,19 @@ import { add, gn, sub, toNum } from '@/utils/gnum'
 import { upgradeCost } from './formulas'
 import {
   artifactCraftCost,
+  benmingPromoteInfo,
   bindBenming,
   craftArtifact,
   equipLevelCap,
   equipUpgradeCost,
   gradeUpBenming,
+  promoteBenming,
   upgradeBatchPlan,
   upgradeEquipment,
   upgradeEquipmentBatch,
   upgradeShortfall
 } from './forge'
-import { ARTIFACTS, artifactDef } from '@/data/artifacts'
+import { ARTIFACTS, artifactDef, artifactValue } from '@/data/artifacts'
 import { BENMING_MAX_WARMTH, benmingAmplify, benmingMods, benmingWarmthLayer, swordArrayCount } from '@/data/benming'
 import { usePlayerStore } from '@/stores/player'
 
@@ -372,6 +374,108 @@ describe('本命法宝', () => {
     expect(craftArtifact('af_qingming_jian')).toBe(true)
     expect(inv.artifacts.some(a => a.defId === 'af_qingming_jian')).toBe(true)
     expect(craftArtifact('af_qingming_jian')).toBe(false)
+  })
+
+  /** 升品夹具:元婴认主青冥剑匣(良品),温养 6 层、祭炼圆满、材料管够 */
+  function promoteReady() {
+    const inv = useInventoryStore()
+    const player = usePlayerStore()
+    const res = useResourcesStore()
+    player.major = 3
+    inv.addArtifact('af_qingming_jian', false)
+    bindBenming('af_qingming_jian')
+    inv.benmingWarmth = 620
+    inv.benmingGrade = 3
+    res.addSmall('ore', 100000)
+    res.addSmall('dust', 100000)
+    res.addStone(gn(1e15))
+    return { inv, player, res }
+  }
+
+  it('升品:良→精扣费,祭炼归零,温养散三成,数值按新品阶放大', () => {
+    const { inv, res } = promoteReady()
+    const def = artifactDef('af_qingming_jian')!
+    const before = artifactValue(def, 0, inv.effectiveQualityOf(def.id)).passive.attackPct!
+    const oreBefore = res.ore
+    const info = benmingPromoteInfo()!
+    expect(info.missing).toEqual([])
+    expect(info.req.rank).toBe(2)
+    expect(promoteBenming()).toBe(true)
+    expect(inv.effectiveQualityOf(def.id)).toBe('excellent')
+    expect(inv.benmingGrade).toBe(0)
+    expect(inv.benmingWarmth).toBe(Math.floor(620 * 0.7))
+    expect(res.ore).toBe(oreBefore - info.cost.ore)
+    const after = artifactValue(def, 0, inv.effectiveQualityOf(def.id)).passive.attackPct!
+    expect(after).toBeGreaterThan(before)
+    // 属性汇总同口径:随身被动已含升品放大
+    expect(inv.equipMods.attackPct ?? 0).toBeGreaterThan(after)
+  })
+
+  it('升品门槛逐项拦截:境界/温养/祭炼/材料', () => {
+    const { inv, player, res } = promoteReady()
+    inv.benmingGrade = 2
+    expect(benmingPromoteInfo()!.missing).toContain('祭炼圆满')
+    expect(promoteBenming()).toBe(false)
+    inv.benmingGrade = 3
+    inv.benmingWarmth = 400
+    expect(benmingPromoteInfo()!.missing).toContain('温养 5 层')
+    inv.benmingWarmth = 620
+    player.major = 1
+    expect(benmingPromoteInfo()!.missing).toContain('金丹境')
+    player.major = 3
+    res.ore = 0
+    expect(benmingPromoteInfo()!.missing.some(m => m.startsWith('玄铁尚差'))).toBe(true)
+    expect(inv.effectiveRankOf('af_qingming_jian')).toBe(1)
+  })
+
+  it('升品一路到神品封顶:每档重祭圆满,神品后无下一档', () => {
+    const { inv, player } = promoteReady()
+    player.major = 9
+    for (let rank = 2; rank <= 8; rank += 1) {
+      inv.benmingWarmth = 1000
+      inv.benmingGrade = 3
+      expect(promoteBenming(), `升至 rank ${rank}`).toBe(true)
+      expect(inv.effectiveRankOf('af_qingming_jian')).toBe(rank)
+    }
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('divine')
+    inv.benmingWarmth = 1000
+    inv.benmingGrade = 3
+    expect(benmingPromoteInfo()).toBeNull()
+    expect(promoteBenming()).toBe(false)
+  })
+
+  it('升品记在法宝本身:换主保留,重新认主仍在;轮回清除', () => {
+    const { inv, player } = promoteReady()
+    player.major = 3
+    inv.addArtifact('af_xuangui_neijia', false)
+    expect(promoteBenming()).toBe(true)
+    const t0 = 2_000_000_000
+    expect(bindBenming('af_xuangui_neijia', t0)).toBe('swapped')
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('excellent')
+    expect(bindBenming('af_qingming_jian', t0 + 4 * 24 * 3600 * 1000)).toBe('swapped')
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('excellent')
+    inv.clearBenming()
+    expect(inv.artifactQualityRank).toEqual({})
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('fine')
+  })
+
+  it('升品老档兼容与 sanitize:无字段走出生品阶,坏值夹界不清法宝', () => {
+    const inv = useInventoryStore()
+    inv.addArtifact('af_qingming_jian')
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('fine')
+    inv.artifactQualityRank = {
+      af_qingming_jian: 99,
+      af_not_exist: 8,
+      af_xuangui_neijia: 5
+    }
+    inv.sanitize()
+    // 越界夹到神品;未知 id 与未拥有件丢弃;法宝本身不清
+    expect(inv.artifactQualityRank).toEqual({ af_qingming_jian: 8 })
+    expect(inv.artifacts.some(a => a.defId === 'af_qingming_jian')).toBe(true)
+    inv.artifactQualityRank = { af_qingming_jian: 0 }
+    inv.sanitize()
+    expect(inv.artifactQualityRank).toEqual({})
+    expect(inv.effectiveQualityOf('af_qingming_jian')).toBe('fine')
   })
 
   it('法宝扩充:76 件,二创可锻造 17 件,攻防遁困辅齐全', () => {

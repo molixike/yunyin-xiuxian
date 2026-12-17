@@ -23,7 +23,7 @@ import { formatPercent } from '@/utils/format'
 import { EQUIPMENT_TEMPLATES } from '@/data/equipment'
 import { PILLS, pillQualityColor, pillRank } from '@/data/pills'
 import { lusterByRank, lusterOf } from '@/ui/luster'
-import type { ArtifactDef, EquipmentTemplate, PillDef } from '@/types'
+import type { ArtifactDef, EquipmentTemplate, PillDef, QualityId } from '@/types'
 import { useInventoryStore } from '@/stores/inventory'
 import { useLoreStore } from '@/stores/lore'
 import { useCultivationStore } from '@/stores/cultivation'
@@ -361,21 +361,26 @@ export function artifactStage(level: number, collected: boolean): number {
   return collected ? 1 : 0
 }
 
-/** 法宝谱条目:风味 + 功用(按本人祭炼等级) */
-export function describeArtifact(def: ArtifactDef, level: number, collected: boolean): CodexEntry {
+/** 法宝谱条目:风味 + 功用(按本人祭炼等级与升品后有效品阶) */
+export function describeArtifact(
+  def: ArtifactDef,
+  level: number,
+  collected: boolean,
+  quality: QualityId = def.quality
+): CodexEntry {
   const stage = artifactStage(level, collected)
   return {
     id: def.id,
     name: def.name,
-    desc: [def.desc, artifactFuncText(def, level)].filter(Boolean).join('\n'),
-    meta: artifactMetaText(def),
+    desc: [def.desc, artifactFuncText(def, level, quality)].filter(Boolean).join('\n'),
+    meta: artifactMetaText(def, quality),
     /**
      * 字色走「当文字用」那一组,与同册的装备册一致。
      * 原先这里取的是品阶**原色**:玄/天/仙/神四档的原色当字用时在日/夜主题各有一档
      * 过不了 4.5:1(见 data/qualities 的 TEXT_COLOR 与 palette.spec 的角章判据)。
      * 同一册图鉴里同一个品阶的字色不该有两种 —— 玩家会把「颜色深一档」误读成品阶差异。
      */
-    color: qualityTextColor(def.quality),
+    color: qualityTextColor(quality),
     // 神通性质:包里那枚性质印与这里同源,不复算
     shape: artifactShapeMark(def),
     stage,
@@ -454,8 +459,8 @@ export function artifactCodex(): CodexCat {
   const owned = new Set(quests.collections.artifact)
   const levelOf = new Map(inventory.artifacts.map(a => [a.defId, a.level]))
   const entries = ARTIFACTS.map(def => ({
-    ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id)),
-    luster: lusterOf(def.quality),
+    ...describeArtifact(def, levelOf.get(def.id) ?? 0, owned.has(def.id), inventory.effectiveQualityOf(def.id)),
+    luster: lusterOf(inventory.effectiveQualityOf(def.id)),
     icon: def.icon,
     foot: { label: '收录时间', value: collectedTimeText(quests.collectedAt[`artifact:${def.id}`]) }
   })).sort((a, b) => b.stage - a.stage)

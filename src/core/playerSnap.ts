@@ -22,8 +22,11 @@ export function buildPlayerSnap(celestial = false): CombatantSnap {
   const endgame = useEndgameStore()
   const stats = celestial ? player.celestialStats : player.finalStats
   const artifacts = inventory.currentArtifacts
-    .map(a => ({ def: artifactDef(a.defId), level: a.level }))
-    .filter((x): x is { def: ArtifactDef; level: number } => x.def !== undefined)
+    .map(a => ({ def: artifactDef(a.defId), level: a.level, quality: inventory.effectiveQualityOf(a.defId) }))
+    .filter(
+      (x): x is { def: ArtifactDef; level: number; quality: ReturnType<typeof inventory.effectiveQualityOf> } =>
+        x.def !== undefined
+    )
 
   const build = detectBuild(stats.mods)
   // 流派组合技:主副体系凑对且副体系足够成形
