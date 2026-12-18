@@ -2,7 +2,7 @@
  * 二创第六批数据层:宗门 / 拍卖 / 寿元 / 海域猎妖 / 古传送阵 / 虫群 /
  * 真灵血脉 / 洞府扩建 / 开宗立派 / 苟道事件的定义与纯口径。
  * 命名原创,只借修仙题材通用路数;CC BY-NC 4.0 署名见 README。
- * 只放定义与纯函数,不读 store;扣费落账在 core/batch6,状态在 dongfu 分片。
+ * 只放定义与纯函数,不读 store;扣费落账在 core/forge 第六批服务段,状态在 dongfu 分片。
  */
 import type { StatMods } from '@/types'
 import { asFiniteNumber } from '@/utils/saveShape'
