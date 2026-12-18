@@ -250,10 +250,10 @@ describe('灵根职能重构 ③ 没有唯一最优灵根', () => {
     }
   })
 
-  it('混沌灵根通吃五劫,但每条通道都浅于专精单根', () => {
+  it('混沌灵根通吃六劫,但每条通道都浅于专精单根', () => {
     const chaosKinds = reliefKinds(['chaos'])
     expect(chaosKinds.length).toBe(TRIBULATIONS.length)
-    console.log('\n  混沌灵根:五劫皆有一线生机,但每条都不如专精者深')
+    console.log('\n  混沌灵根:六劫皆有一线生机,但每条都不如专精者深')
     for (const def of TRIBULATIONS) {
       const chaos = tribulationRelief(['chaos'], def.id)
       const specialists = ALL_ELEMENTS.filter(el => el !== 'chaos' && ELEMENT_AFFINITY[el].kind === def.id)
@@ -288,9 +288,10 @@ describe('灵根职能重构 ④ 红线自检(结构性防回归)', () => {
       healRestore: 'regenPerRound / lifesteal(恢复词条)',
       frontLoadEase: '波形分布(总量守恒)',
       burstTierBonus: 'critRate / damageBonus(爆发词条,且推不动零)',
-      reductionToResist: 'damageReduction(减伤词条)'
+      reductionToResist: 'damageReduction(减伤词条)',
+      backLoadEase: '波形分布(总量守恒)'
     }
-    console.log('\n  五条通道的载体:')
+    console.log('\n  六条通道的载体:')
     for (const [k, v] of Object.entries(carriers)) console.log(`    ${k.padEnd(18)} → ${v}`)
     console.log('  没有一条直接加在成功率上——这正是 Phase 32.0 拆掉单指标优化后必须守住的边界')
     expect(Object.keys(carriers).sort()).toEqual(Object.keys(NO_RELIEF).sort())
@@ -322,7 +323,7 @@ describe('灵根职能重构 ④ 红线自检(结构性防回归)', () => {
         tribulationRelief(listed, def.id)
       )
     }
-    console.log(`\n  五劫 × ${all.length} 元素:共列出 ${claimed} 条「相应」,口径分歧 ${mismatched} 处`)
+    console.log(`\n  六劫 × ${all.length} 元素:共列出 ${claimed} 条「相应」,口径分歧 ${mismatched} 处`)
     expect(mismatched, '界面标注与结算 relief 出现分歧').toBe(0)
 
     expect(reliefElements([], 'thunder')).toEqual([])

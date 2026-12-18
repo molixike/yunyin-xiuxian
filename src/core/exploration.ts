@@ -23,6 +23,7 @@ import type { RegionEventId } from './regionEvent'
 import { mergeRules } from './gauntlet'
 import { lifeTrialRules } from './lifeTrialService'
 import { buildPlayerSnap } from './playerSnap'
+import { consumeTalismans } from './forge'
 import { currentDaoRules } from './endgameService'
 import { afterWin } from './loot'
 import { autoResolveEvent, pickEventFor } from './eventEngine'
@@ -280,6 +281,7 @@ function runBattle(now: number): void {
   // 须在 noteEnemy 入账前取,否则首战也算「眼熟」
   const foeKnown = (enemyLoreView(eDef.id)?.stage ?? 0) >= 1
   const result = resolveCombat(pSnap, eSnap, rng, rules)
+  consumeTalismans(result.talismansUsed)
   // 「独行」之誓看是否祭出法宝,不看是否持有
   if (useInventoryStore().equippedArtifacts.length > 0) noteTaboo('artifact')
 

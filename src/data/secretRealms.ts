@@ -1,12 +1,14 @@
 /**
  * 短期秘境 —— 一次性内容:进入一次、规则随机、结束后消失,不污染大地图。
- * 结构:进入(付入口代价)→ 随机规则 1~2 条 → 三层 → 最终宝藏。
+ * 结构:进入(付入口代价)→ 随机规则 1~2 条 → 逐层深入(旧五处三层,二创两处五/七层)→ 最终宝藏。
  * 每条规则须带一组既有 CombatRules,文本只是它的说法;既有规则表达不出来的不进池。
  */
 import type { CombatRules } from '@/types'
 
-/** 秘境层数:固定三层(放 data,供 player.sanitize 读档修形,免得反手 import core) */
+/** 秘境默认层数:旧五处三层(放 data,供 player.sanitize 读档修形,免得反手 import core) */
 export const SECRET_LAYERS = 3
+/** 层数上界(九霄悬殿七层);读档封顶与战利清单上界读它 */
+export const SECRET_MAX_LAYERS = 7
 /** 败两次即被逐出 */
 export const SECRET_MAX_LOSSES = 2
 
@@ -50,6 +52,15 @@ export interface SecretRealmDef {
   healBetweenPct: number
   /** 战利倍率 */
   rewardMult: number
+  /** 层数;缺省 SECRET_LAYERS(三层)。末层为首领层,敌势另加厚 */
+  layers?: number
+  /** 通关/逐出/放弃后的再入冷却(小时);缺省无冷却 */
+  cooldownHours?: number
+}
+
+/** 某处秘境的层数(旧五处默认三层) */
+export function secretLayersOf(def: SecretRealmDef): number {
+  return def.layers ?? SECRET_LAYERS
 }
 
 /**
@@ -112,6 +123,33 @@ export const SECRET_REALMS: SecretRealmDef[] = [
     rules: { playerAtkMult: 1.25, enemyHpMult: 1.2, maxRounds: 25 },
     healBetweenPct: 0.25,
     rewardMult: 1.8
+  },
+  // ---- 二创第五批:深层秘境 ----
+  {
+    id: 'sr_wuhai',
+    gate: 'mortal',
+    name: '雾海沉原',
+    desc: '雾海之下沉着一片旧原,五层愈深雾愈浓,末层有守原之兽。',
+    minMajor: 3,
+    cost: { stone: 55 },
+    rules: { enemyHpMult: 1.1 },
+    healBetweenPct: 0.35,
+    rewardMult: 1.45,
+    layers: 5,
+    cooldownHours: 2
+  },
+  {
+    id: 'sr_jiuxiao',
+    gate: 'celestial',
+    name: '九霄悬殿',
+    desc: '悬殿七层,层层登高,殿顶镇殿之灵不容外人久留。',
+    minMajor: 9,
+    cost: { daoSource: 70 },
+    rules: { enemyAtkMult: 1.2, playerAtkMult: 1.15 },
+    healBetweenPct: 0.3,
+    rewardMult: 1.75,
+    layers: 7,
+    cooldownHours: 6
   }
 ]
 

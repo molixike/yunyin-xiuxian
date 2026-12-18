@@ -270,6 +270,8 @@ export interface GauntletReport {
   fightsWon: number
   totalRounds: number
   rows: GauntletFightRow[]
+  /** 整趟燃掉的灵符;真战斗入口据此扣库存,模拟不扣 */
+  talismansUsed: string[]
   /** 因契约违背而终止(如无伤契) */
   pactBroken?: boolean
 }
@@ -307,23 +309,30 @@ export function runGauntlet(
   let carried = startCap
   let totalRounds = 0
   let fightsWon = 0
+  const talismansUsed: string[] = []
+  let talismansLeft = [...(player.talismans ?? [])]
   for (const foe of foes) {
+    const baseSnap: CombatantSnap = { ...player, talismans: talismansLeft }
     const snap: CombatantSnap = opts.perWinPlayerMods
-      ? { ...player, mods: stackMods(player.mods, opts.perWinPlayerMods, fightsWon) }
-      : player
+      ? { ...baseSnap, mods: stackMods(player.mods, opts.perWinPlayerMods, fightsWon) }
+      : baseSnap
     const fightRules: CombatRules = { ...(rules ?? {}), playerStartHpPct: Math.min(startCap, carried) }
     const result = resolveCombat(snap, foe, rng, fightRules, opts.buildLog ?? true)
+    for (const id of result.talismansUsed ?? []) {
+      talismansUsed.push(id)
+      talismansLeft = talismansLeft.filter(x => x !== id)
+    }
     totalRounds += result.rounds
     rows.push({ foeName: foe.name, win: result.win, rounds: result.rounds, hpLeftPct: result.playerHpPct, logs: result.log, foe })
     if (!result.win) {
-      return { cleared: false, fightsWon, totalRounds, rows }
+      return { cleared: false, fightsWon, totalRounds, rows, talismansUsed }
     }
     fightsWon += 1
     // 违契终止时这一胜也算(已胜该场),否则与 rows 该行 win=true 矛盾
     if (opts.minHpAfterFight !== undefined && result.playerHpPct < opts.minHpAfterFight) {
-      return { cleared: false, fightsWon, totalRounds, rows, pactBroken: true }
+      return { cleared: false, fightsWon, totalRounds, rows, talismansUsed, pactBroken: true }
     }
     carried = Math.min(startCap, result.playerHpPct + healBetweenPct)
   }
-  return { cleared: true, fightsWon, totalRounds, rows }
+  return { cleared: true, fightsWon, totalRounds, rows, talismansUsed }
 }

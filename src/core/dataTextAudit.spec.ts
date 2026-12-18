@@ -491,9 +491,9 @@ describe('文案数值对账 · 视图不手抄数量', () => {
     }
   })
 
-  it('秘境层数取自 SECRET_LAYERS(凡境与天界共用一张卡)', () => {
+  it('秘境层数取自 secretLayersOf(深层 5/7 层,凡境与天界共用一张卡)', () => {
     const card = src('../components/adventure/SecretRealmCard.vue')
-    expect(card).toContain('cnNumber(SECRET_LAYERS)')
+    expect(card).toContain('cnNumber(secretLayersOf(row.def))')
     expect(card).not.toContain('三层 · 出则散')
     expect(card, '秘境入口该读统一在途判据').toContain('endgameBusy(endgame.worldRun, player.secretRealm, useAdventureStore().session)')
     /*
@@ -504,7 +504,7 @@ describe('文案数值对账 · 视图不手抄数量', () => {
     expect(card, '在途原因要显示到卡面').toContain(':title="row.block ?? undefined"')
     expect(card, '卡面也要把拒因写出来').toContain('{{ row.block }}')
     expect(card, '入口 disabled 必须走合判据').toContain(':disabled="!row.payable"')
-    expect(card, 'canPay 必须同时拒绝在途活动').toContain("const block = busy.value ? busy.value.reason : (short?.reason ?? null)")
+    expect(card, 'canPay 必须同时拒绝在途活动').toContain('const block = busy.value')
   })
 
   /**

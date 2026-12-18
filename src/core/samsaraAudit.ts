@@ -428,6 +428,55 @@ export const HERITAGE: HeritageRow[] = [
     brief: '每世重立',
     kind: 'state',
     power: 'none',
+    compressesGrowth: false  },
+  {
+    id: 'formation',
+    name: '阵法',
+    mode: 'reset',
+    detail: 'dongfu.resetForRebirth() 散去所布阵法与阵眼等级,阵图不保留',
+    brief: '阵法散去',
+    kind: 'state',
+    power: 'mid',
+    compressesGrowth: false
+  },
+  {
+    id: 'avatar',
+    name: '身外化身',
+    mode: 'reset',
+    detail: 'rebirth() 将 avatar 置 null,分身等级与代修进度一并散去',
+    brief: '分身散去',
+    kind: 'state',
+    power: 'mid',
+    compressesGrowth: false
+  },
+  {
+    id: 'puppets',
+    name: '傀儡编队',
+    mode: 'reset',
+    detail: 'confirmReincarnation 调 inventory.clearBatch5(),傀儡数量与阶位归零',
+    brief: '傀儡散去',
+    kind: 'state',
+    power: 'mid',
+    compressesGrowth: false
+  },
+  {
+    id: 'garden',
+    name: '灵药园',
+    mode: 'reset',
+    detail: 'dongfu.resetForRebirth() 清空四格药圃,未收灵草随洞府散去',
+    brief: '药圃清空',
+    kind: 'state',
+    power: 'low',
+    compressesGrowth: false
+  },
+  {
+    id: 'talismans',
+    name: '灵符',
+    mode: 'reset',
+    detail: 'confirmReincarnation 调 inventory.clearBatch5(),灵符库存清空',
+    brief: '灵符散去',
+    kind: 'state',
+    power: 'low',
     compressesGrowth: false
   }
 ]

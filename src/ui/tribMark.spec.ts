@@ -1,13 +1,13 @@
 /**
- * 天劫劫印:五种劫型各有一枚单字印,而界面一处未用。
+ * 天劫劫印:六种劫型各有一枚单字印,而界面一处未用。
  *
- * 五种劫名都是两个字(雷鸣 / 逆流 / 裂魂 / 铁躯 / 重压),「这次是哪个劫」得逐字读;
+ * 六种劫名都是两个字(雷鸣 / 逆流 / 裂魂 / 铁躯 / 重压 / 沉雷),「这次是哪个劫」得逐字读;
  * 而解法完全不同 —— 雷鸣碾护盾、逆流压恢复、裂魂给爆发、铁躯碾护盾更狠、重压起手两道最重。
  * 带错装备进来,是这一趟最大的代价。数据里早备好 `seal`,style.css 的 seal-face
  * 注释里也点名了「劫印钮」,只是界面从未接上。
  *
  * 三条判据:
- *   一 五劫各一印,且印字互不相同(重了就等于两劫长得一样)
+ *   一 六劫各一印,且印字互不相同(重了就等于两劫长得一样)
  *   二 字与名都转发自 data/tribulations,本模块不另立
  *   三 界面真的接上了(摘要卡与详情面板两处)
  */
@@ -22,7 +22,7 @@ const CARD = readFileSync(resolve(ROOT, 'src/components/cultivation/TribulationC
 const DETAIL = readFileSync(resolve(ROOT, 'src/components/cultivation/TribulationDetail.vue'), 'utf-8')
 const MODULE = readFileSync(resolve(ROOT, 'src/ui/tribMark.ts'), 'utf-8')
 
-describe('劫印 · 一、五劫各一印', () => {
+describe('劫印 · 一、六劫各一印', () => {
   it('每一劫都取得到印字,且都是单字', () => {
     for (const t of TRIBULATIONS) {
       const mark = tribMark(t.id)

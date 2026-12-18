@@ -23,6 +23,8 @@ export interface TribulationRelief {
   burstTierBonus: number
   /** 减伤折算天劫抗性的额外比例 */
   reductionToResist: number
+  /** 后重波形的末波削减比例(沉雷) */
+  backLoadEase: number
 }
 
 export const NO_RELIEF: TribulationRelief = {
@@ -30,7 +32,8 @@ export const NO_RELIEF: TribulationRelief = {
   healRestore: 0,
   frontLoadEase: 0,
   burstTierBonus: 0,
-  reductionToResist: 0
+  reductionToResist: 0,
+  backLoadEase: 0
 }
 
 export interface ElementAffinity {
@@ -114,15 +117,15 @@ export const ELEMENT_AFFINITY: Record<ElementId, ElementAffinity> = {
   dark: {
     gongfaWeight: 2.6,
     fortuneWeight: 2.8,
-    kind: 'ironbody',
-    relief: { shieldRestore: 0.45 },
-    tendency: '同源功法易得 · 铁躯劫:护盾少减'
+    kind: 'deeprumble',
+    relief: { backLoadEase: 0.45 },
+    tendency: '同源功法易得 · 沉雷劫:末波减轻'
   },
   chaos: {
     gongfaWeight: 3.0,
     fortuneWeight: 3.2,
     kind: null,
-    relief: { shieldRestore: 0.3, healRestore: 0.3, frontLoadEase: 0.22, burstTierBonus: 1, reductionToResist: 0.22 },
-    tendency: '同源功法易得 · 五劫:皆稍缓解'
+    relief: { shieldRestore: 0.3, healRestore: 0.3, frontLoadEase: 0.22, burstTierBonus: 1, reductionToResist: 0.22, backLoadEase: 0.22 },
+    tendency: '同源功法易得 · 六劫:皆稍缓解'
   }
 }

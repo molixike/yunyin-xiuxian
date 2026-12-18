@@ -41,7 +41,8 @@ export function tribulationRelief(elements: readonly ElementId[], kind: Tribulat
       healRestore: Math.max(out.healRestore, aff.relief.healRestore ?? 0),
       frontLoadEase: Math.max(out.frontLoadEase, aff.relief.frontLoadEase ?? 0),
       burstTierBonus: Math.max(out.burstTierBonus, aff.relief.burstTierBonus ?? 0),
-      reductionToResist: Math.max(out.reductionToResist, aff.relief.reductionToResist ?? 0)
+      reductionToResist: Math.max(out.reductionToResist, aff.relief.reductionToResist ?? 0),
+      backLoadEase: Math.max(out.backLoadEase, aff.relief.backLoadEase ?? 0)
     }
   }
   return out
@@ -49,15 +50,15 @@ export function tribulationRelief(elements: readonly ElementId[], kind: Tribulat
 
 /** 此通道是否真的开着(全零即"这道劫与你的灵根无关") */
 export function reliefFelt(r: TribulationRelief): boolean {
-  return r.shieldRestore > 0 || r.healRestore > 0 || r.frontLoadEase > 0 || r.burstTierBonus > 0 || r.reductionToResist > 0
+  return r.shieldRestore > 0 || r.healRestore > 0 || r.frontLoadEase > 0 || r.burstTierBonus > 0 || r.reductionToResist > 0 || r.backLoadEase > 0
 }
 
-/** 该灵根在五种劫型中,有解法通道的那几种 */
+/** 该灵根在六种劫型中,有解法通道的那几种 */
 export function reliefKinds(elements: readonly ElementId[]): TribulationKind[] {
   const kinds = new Set<TribulationKind>()
   for (const el of elements) {
     const aff = ELEMENT_AFFINITY[el]
-    if (aff.kind === null) return ['thunder', 'counterflow', 'soulrend', 'ironbody', 'heavyrush']
+    if (aff.kind === null) return ['thunder', 'counterflow', 'soulrend', 'ironbody', 'heavyrush', 'deeprumble']
     kinds.add(aff.kind)
   }
   return [...kinds]

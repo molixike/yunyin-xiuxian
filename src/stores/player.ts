@@ -43,7 +43,7 @@ const SECRET_FIGHT_CAP = 10_000
  * `SecretRealmCard` 就渲 5000 个 `<span>`(`max-h-24 overflow-y-auto` 只管视觉高度)。
  * 保留尾部:最新的战利在后面。
  */
-const SPOILS_CAP = (SECRET_LAYERS + SECRET_MAX_LOSSES) * 4
+const SPOILS_CAP = (SECRET_MAX_LAYERS + SECRET_MAX_LOSSES) * 4
 
 /**
  * 道侣机缘计数的读档上界。
@@ -107,7 +107,8 @@ import { todayWeather } from '@/core/weather'
 import { divinationActiveAt, readingFromState, readingMods } from '@/core/divination'
 import { gameNow } from '@/core/enginePause'
 import { asArray, asBoundedGNum, asCarriedHpPct, asFiniteNumber, asNumberRecord, asRecord, asStringArray, truncateCodePoints, asTimestamp } from '@/utils/saveShape'
-import { SECRET_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, secretRuleByText } from '@/data/secretRealms'
+import { SECRET_MAX_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, secretLayersOf, secretRealmDef, secretRuleByText } from '@/data/secretRealms'
+import { AVATAR_MAX_LEVEL, avatarLevelCap, avatarProgressNeed } from '@/data/batch5'
 import { DAOLU, ENDING_NAMES, STAGE_NAMES, STAGE_ORDER, type BondEnding, type BondStage } from '@/data/daolu'
 import { lifeThemeDef } from '@/data/lifeThemes'
 import { bondEventDef } from '@/data/bondEvents'
@@ -220,6 +221,15 @@ export const usePlayerStore = defineStore(
     // 短期秘境(进行中状态)
     const secretRealm = ref<import('@/core/secretRealm').SecretRealmState | null>(null)
 
+    /** 深层秘境再入冷却:秘境 id → 可再入时刻;老档无此字段走默认空表,轮回清空 */
+    const secretCooldownUntil = ref<Record<string, number>>({})
+
+    /**
+     * 身外化身(二创第五批):元婴境凝练,等级 + 代修进度秒。
+     * 老档无此字段走默认 null(未凝练);轮回散去。
+     */
+    const avatar = ref<{ level: number; progressSec: number } | null>(null)
+
     /** 问卦所得之卦:过期自散;转世不带 */
     const divination = ref<import('@/core/divination').DivinationState | null>(null)
 
@@ -310,6 +320,7 @@ export const usePlayerStore = defineStore(
       cultivation.buffMods,
       dongfu.buildingMods,
       dongfu.veinMods,
+      dongfu.formationMods,
       titleMods.value,
       mentorMods.value,
       weatherMods.value,
@@ -364,6 +375,7 @@ export const usePlayerStore = defineStore(
           cultivation.buffMods,
           dongfu.buildingMods,
           dongfu.veinMods,
+          dongfu.formationMods,
           titleMods.value,
           mentorMods.value,
           petMods.value,
@@ -380,6 +392,7 @@ export const usePlayerStore = defineStore(
           '丹药与增益',
           '洞府建筑',
           '灵脉',
+          '阵法',
           '称号',
           '师承',
           '灵兽',
@@ -412,6 +425,7 @@ export const usePlayerStore = defineStore(
           cultivation.buffMods,
           dongfu.buildingMods,
           dongfu.veinMods,
+          dongfu.formationMods,
           titleMods.value,
           mentorMods.value,
           petMods.value,
@@ -427,6 +441,7 @@ export const usePlayerStore = defineStore(
           '丹药与增益',
           '洞府建筑',
           '灵脉',
+          '阵法',
           '称号',
           '师承',
           '灵兽',
@@ -749,6 +764,8 @@ export const usePlayerStore = defineStore(
       winStreak.value = 0
       lastCaveEventDay.value = 0
       secretRealm.value = null
+      secretCooldownUntil.value = {}
+      avatar.value = null
       regionEvent.value = null
       divination.value = null
       breakthroughPrep.value = null
@@ -954,7 +971,7 @@ export const usePlayerStore = defineStore(
           secretRealm.value = {
             realmId: sr.realmId,
             enteredAt: asFiniteNumber(sr.enteredAt, Date.now(), 0),
-            layer: Math.min(SECRET_LAYERS, Math.max(1, Math.floor(asFiniteNumber(sr.layer, 1, 1)))),
+            layer: Math.min(secretLayersOf(secretRealmDef(sr.realmId)!), Math.max(1, Math.floor(asFiniteNumber(sr.layer, 1, 1)))),
             // 秘境内胜场;不进判定也不显示,但同样不该是坏档的巨值
             wins: Math.floor(asFiniteNumber(sr.wins, 0, 0, SECRET_FIGHT_CAP)),
             losses: Math.min(SECRET_MAX_LOSSES, Math.floor(asFiniteNumber(sr.losses, 0, 0))),
@@ -970,6 +987,27 @@ export const usePlayerStore = defineStore(
             rules: [...new Set(asStringArray(sr.rules).flatMap(t => secretRuleByText(t)?.text ?? []))],
             carriedHpPct: asCarriedHpPct(sr.carriedHpPct),
             finished: sr.finished === true
+          }
+        }
+      }
+      // 深层秘境冷却:只留认得的秘境与有限时刻,过期与否由入口判定
+      secretCooldownUntil.value = Object.fromEntries(
+        Object.entries(asNumberRecord(secretCooldownUntil.value, 0)).filter(
+          ([id, at]) => !!secretRealmDef(id) && at > 0 && at < 4102444800000
+        )
+      )
+      // 身外化身:等级夹在境界上限内,境界未到/坏形一律散去
+      if (avatar.value) {
+        const rawAvatar = avatar.value as { level?: unknown; progressSec?: unknown }
+        const cap = avatarLevelCap(major.value)
+        const level = Math.floor(asFiniteNumber(rawAvatar.level, 0, 0, AVATAR_MAX_LEVEL))
+        if (cap <= 0 || level <= 0) {
+          avatar.value = null
+        } else {
+          const lv = Math.min(level, cap)
+          avatar.value = {
+            level: lv,
+            progressSec: asFiniteNumber(rawAvatar.progressSec, 0, 0, avatarProgressNeed(lv))
           }
         }
       }
@@ -1734,6 +1772,8 @@ export const usePlayerStore = defineStore(
       mentor,
       regionEvent,
       secretRealm,
+      secretCooldownUntil,
+      avatar,
       divination,
       breakthroughPrep,
       enlightenmentAt,

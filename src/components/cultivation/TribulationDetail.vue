@@ -1,7 +1,7 @@
 <template>
   <div v-if="tribPlan" class="mt-2 rounded-md border border-violet-ink/25 bg-violet-ink/5 px-3 py-2">
     <div class="flex items-baseline gap-2">
-      <!-- 劫印:详情里同样标出是哪一劫(见 ui/tribMark);五种劫型解法完全不同 -->
+      <!-- 劫印:详情里同样标出是哪一劫(见 ui/tribMark);六种劫型解法完全不同 -->
       <span
         v-if="mark.seal"
         role="img"

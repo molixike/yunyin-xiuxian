@@ -18,6 +18,7 @@ import { mergeMods } from '@/core/statsCalc'
 import { usePlayerStore } from '@/stores/player'
 import { herbGradeOfMajor, fieldGradeCap, type HerbGrade } from '@/data/herbGrades'
 import { useResourcesStore } from './resources'
+import { FORMATION_EYE_MAX, GARDEN_GROW_SEC, GARDEN_PLOTS, formationDef, formationMods } from '@/data/batch5'
 
 /**
  * 灵田产草品阶:不低于当前境界品,最多高一档且不超田内可种上限,不越道品。
@@ -44,6 +45,18 @@ export const useDongfuStore = defineStore(
     })
     /** 产出小数累积器 */
     const frac = ref({ herb: 0, ore: 0, wudao: 0 })
+    /**
+     * 阵法(二创第五批):当前所布阵法 + 阵眼等级(1~5,换阵保留阵眼)。
+     * 老档无此字段走默认未布阵;轮回随洞府散去。
+     */
+    const formation = ref<{ id: string | null; eyeLv: number }>({ id: null, eyeLv: 1 })
+    /**
+     * 灵药园(二创第五批):四格药圃,grade 0 为空地,growthSec 为已生长秒数。
+     * 老档无此字段走默认空圃;轮回随洞府散去。
+     */
+    const garden = ref<{ grade: number; growthSec: number }[]>(
+      Array.from({ length: GARDEN_PLOTS }, () => ({ grade: 0, growthSec: 0 }))
+    )
     /** 灵脉:主脉方向 + 各脉已投点数 */
     const veinMain = ref<VeinId | null>(null)
     const veinPoints = ref<Record<VeinId, number>>({ gather: 0, craft: 0, alchemy: 0, insight: 0 })
@@ -70,6 +83,9 @@ export const useDongfuStore = defineStore(
       }
       return out
     })
+
+    /** 阵法词条:并入 player.finalStats/celestialStats 的独立来源 */
+    const formationModsValue = computed<StatMods>(() => formationMods(formation.value.id, formation.value.eyeLv))
 
     /** 悟道脉参悟折扣(0~) */
     const insightDiscount = computed(() => (veinPoints.value.insight ?? 0) * INSIGHT_DISCOUNT_PER_POINT)
@@ -201,6 +217,28 @@ export const useDongfuStore = defineStore(
       veinPoints.value = nextVein
       // 认不出的主脉回落未定:否则 `veinCap` 四脉全判副脉,灵脉卡死在 30 点档
       if (veinMain.value !== null && !VEINS.some(v => v.id === veinMain.value)) veinMain.value = null
+      // 阵法:认不出的阵 id 回落未布阵,阵眼夹回 1~5
+      const rawFormation = formation.value as { id?: unknown; eyeLv?: unknown } | null
+      formation.value = {
+        id: typeof rawFormation?.id === 'string' && formationDef(rawFormation.id) ? rawFormation.id : null,
+        eyeLv: Math.floor(
+          Math.min(FORMATION_EYE_MAX, Math.max(1, Number.isFinite(rawFormation?.eyeLv as number) ? (rawFormation!.eyeLv as number) : 1))
+        )
+      }
+      // 灵药园:恒重建四格,品阶只认 0~5,生长夹在 [0, 一茬]
+      const rawGarden = Array.isArray(garden.value) ? garden.value : []
+      garden.value = Array.from({ length: GARDEN_PLOTS }, (_, i) => {
+        const plot = rawGarden[i] as { grade?: unknown; growthSec?: unknown } | undefined
+        const grade =
+          typeof plot?.grade === 'number' && Number.isFinite(plot.grade)
+            ? Math.min(5, Math.max(0, Math.floor(plot.grade)))
+            : 0
+        const growthSec =
+          grade > 0 && typeof plot?.growthSec === 'number' && Number.isFinite(plot.growthSec)
+            ? Math.min(GARDEN_GROW_SEC, Math.max(0, plot.growthSec))
+            : 0
+        return { grade, growthSec }
+      })
     }
 
     /** 灵脉投点(校验由 veinService 负责) */
@@ -224,6 +262,8 @@ export const useDongfuStore = defineStore(
       frac.value = { herb: 0, ore: 0, wudao: 0 }
       veinMain.value = null
       veinPoints.value = { gather: 0, craft: 0, alchemy: 0, insight: 0 }
+      formation.value = { id: null, eyeLv: 1 }
+      garden.value = Array.from({ length: GARDEN_PLOTS }, () => ({ grade: 0, growthSec: 0 }))
     }
 
     /** 建筑产出(灵田/藏经阁),按秒推进 */
@@ -253,6 +293,9 @@ export const useDongfuStore = defineStore(
     return {
       levels,
       frac,
+      formation,
+      garden,
+      formationMods: formationModsValue,
       veinMain,
       veinPoints,
       buildingMods,

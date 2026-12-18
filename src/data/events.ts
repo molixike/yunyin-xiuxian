@@ -1183,7 +1183,7 @@ export const EVENTS: EventDef[] = [
       ])
     ]
   ),
-  // ============ 二创第四批指名事件:雪团儿/老蟹结缘,苍篁云剑诀/五行幻世道诀传承(皆可重复) ============
+  // ============ 二创第四批指名事件:雪团儿/老蟹结缘,苍篁剑诀/五行幻世诀传承(皆可重复) ============
   ev(
     'ev_xuetuan_jieyuan',
     '器灵白狐',
@@ -1229,7 +1229,7 @@ export const EVENTS: EventDef[] = [
       c(
         '观竹悟剑',
         [
-          o(55, '潮声入耳,剑诀自明,你记下整部苍篁云剑诀。', { type: 'gongfa', id: 'm_canghuang' }),
+          o(55, '潮声入耳,剑诀自明,你记下整部苍篁剑诀。', { type: 'gongfa', id: 'm_canghuang' }),
           o(45, '潮声太盛,你只听懂三成,剑意却涨了几分。', { type: 'material', id: 'wudao', amount: 30 })
         ],
         { isDefault: true }

@@ -11,7 +11,7 @@ import { ENEMIES, enemyDef } from '@/data/enemies'
 import { beastIcon } from '@/data/beastFamilies'
 import { maxTierForMajor } from '@/data/regions'
 import { HERB_GRADE_SHORT, herbGradeOfMajor } from '@/data/herbGrades'
-import { SECRET_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, SECRET_RULES, secretRealmDef, secretRuleByText, type SecretRealmDef } from '@/data/secretRealms'
+import { SECRET_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, SECRET_RULES, secretLayersOf, secretRealmDef, secretRuleByText, type SecretRealmDef } from '@/data/secretRealms'
 import { resolveCombat } from './combat'
 import { mergeRules, worldFoeSnap } from './gauntlet'
 import { buildPlayerSnap } from './playerSnap'
@@ -28,13 +28,14 @@ import { useEndgameStore } from '@/stores/endgame'
 import { useAdventureStore } from '@/stores/adventure'
 import { endgameBusy } from './endgameActivity'
 import { gateRuleSummary } from './gateRuleText'
+import { consumeTalismans } from './forge'
 
 export interface SecretRealmState {
   /** 秘境定义 id */
   realmId: string
   /** 进入时刻 */
   enteredAt: number
-  /** 当前层 1~3 */
+  /** 当前层 1~层数(旧五处 3,深层 5/7) */
   layer: number
   /** 已胜场 */
   wins: number
@@ -138,6 +139,12 @@ export function enterSecretRealm(defId: string): EnterResult {
   const def = secretRealmDef(defId)
   if (!def) return { ok: false, reason: '此境不存在' }
   if (player.major < def.minMajor) return { ok: false, reason: '境界未到' }
+  const cooldownUntil = player.secretCooldownUntil[def.id] ?? 0
+  if (cooldownUntil > Date.now()) {
+    const reason = `冷却中 · 还需 ${Math.ceil((cooldownUntil - Date.now()) / 60000)} 分钟`
+    ui.toast(reason, 'warn')
+    return { ok: false, reason }
+  }
   if (player.secretRealm) return { ok: false, reason: BUSY_REASON.secretRealm }
   // 秘境与历练/远征互斥。
   // 判据与拒绝文案只取 endgameBusy,不另写;拒绝须 toast。
@@ -236,7 +243,10 @@ export function secretLayerFoe(state: SecretRealmState, rand: typeof rng = rng):
     skills: foeDef.skills.map(sk => ({ ...sk })),
     mods: foeDef.mods
   }
-  return { snap: worldFoeSnap(shape, ref, 1 + 0.12 * (state.layer - 1)), shape }
+  // 首领层(末层)敌势另加厚三成
+  const def = secretRealmDef(state.realmId)
+  const bossMult = def && state.layer >= secretLayersOf(def) ? 1.3 : 1
+  return { snap: worldFoeSnap(shape, ref, (1 + 0.12 * (state.layer - 1)) * bossMult), shape }
 }
 
 /**
@@ -261,7 +271,17 @@ export function fightSecretLayer(): SecretLayerResult | null {
   const playerSnap: CombatantSnap = buildPlayerSnap()
   const rules = { ...secretFightRules(state), playerStartHpPct: state.carriedHpPct }
   const result = resolveCombat(playerSnap, snap, rng, rules)
+  consumeTalismans(result.talismansUsed)
   const lines: string[] = []
+  const totalLayers = secretLayersOf(def)
+  const finishWithCooldown = () => {
+    if (def.cooldownHours) {
+      player.secretCooldownUntil = {
+        ...player.secretCooldownUntil,
+        [def.id]: Date.now() + def.cooldownHours * 3600_000
+      }
+    }
+  }
 
   if (result.win) {
     const { stone, material: mat } = secretLayerReward(tier, state.layer, def.rewardMult)
@@ -270,12 +290,14 @@ export function fightSecretLayer(): SecretLayerResult | null {
     harvestMaterials(tier, 'herb', mat)
     lines.push(`胜 ${snap.name} · 灵石 +${formatGN(stone)} · ${HERB_GRADE_SHORT[herbGradeOfMajor(player.major)]}灵草 +${mat}`)
     const nextLayer = state.layer + 1
-    if (nextLayer > SECRET_LAYERS) {
+    if (nextLayer > totalLayers) {
       // 通关:最终宝藏
       const inst = generateEquipment(tier, rng, { minQualityRank: 2 })
       lines.push(`获得 ${acquireEquipment(inst).line}`)
-      resources.addSmall('wudao', 3)
-      lines.push('悟道点 +3')
+      const wudaoGain = 3 + Math.max(0, totalLayers - SECRET_LAYERS)
+      resources.addSmall('wudao', wudaoGain)
+      lines.push(`悟道点 +${wudaoGain}`)
+      finishWithCooldown()
       player.setSecretRealm(null)
       ui.toast(`${def.name}已探尽`, 'rare')
       return { win: true, finished: true, cleared: true, lines }
@@ -294,6 +316,7 @@ export function fightSecretLayer(): SecretLayerResult | null {
   const losses = state.losses + 1
   lines.push(`不敌 ${snap.name} · 气血余 ${Math.round(result.playerHpPct * 100)}%`)
   if (losses >= SECRET_MAX_LOSSES) {
+    finishWithCooldown()
     player.setSecretRealm(null)
     // 「两场」从 SECRET_MAX_LOSSES 现算,文案跟门槛走
     lines.push(`已败${cnNumber(SECRET_MAX_LOSSES)}场`)
@@ -309,9 +332,17 @@ export function fightSecretLayer(): SecretLayerResult | null {
   return { win: false, finished: false, cleared: false, lines }
 }
 
-/** 离开秘境(结束/放弃);已得战利不退 */
+/** 离开秘境(结束/放弃);已得战利不退,深层秘境放弃同样进冷却 */
 export function abandonRealm(): void {
-  usePlayerStore().setSecretRealm(null)
+  const player = usePlayerStore()
+  const def = player.secretRealm ? secretRealmDef(player.secretRealm.realmId) : undefined
+  if (def?.cooldownHours) {
+    player.secretCooldownUntil = {
+      ...player.secretCooldownUntil,
+      [def.id]: Date.now() + def.cooldownHours * 3600_000
+    }
+  }
+  player.setSecretRealm(null)
 }
 
 export { SECRET_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, secretRealmDef }

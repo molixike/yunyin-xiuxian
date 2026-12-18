@@ -196,6 +196,8 @@
       <ArtifactPanel />
     </template>
 
+    <Batch5Panel variant="inventory" />
+
     <BaseModal
       :open="currentPill !== null"
       :title="currentPill?.def?.name ?? ''"
@@ -379,6 +381,7 @@
   import QualityAura from '@/components/common/QualityAura.vue'
   import BaseModal from '@/components/common/BaseModal.vue'
   import ArtifactPanel from '@/components/inventory/ArtifactPanel.vue'
+  import Batch5Panel from '@/components/common/Batch5Panel.vue'
   import BrewingDialog from '@/components/inventory/BrewingDialog.vue'
   import SlotCandidatesDialog from '@/components/inventory/SlotCandidatesDialog.vue'
   import DismantleDialog from '@/components/inventory/DismantleDialog.vue'

@@ -233,7 +233,7 @@ export const PETS: PetDef[] = [
   },
   {
     id: 'pet_minghun_yuan',
-    name: '鸣魂灵猿',
+    name: '啼魂灵猿',
     desc: '鸣声震魂,气血雄浑,吼落处敌手一滞',
     family: 'beast',
     quality: 'heaven',

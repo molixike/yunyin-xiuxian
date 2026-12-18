@@ -718,10 +718,10 @@ export const GONGFA: GongfaDef[] = [
     { dodgeRate: 0.04, luck: 0.04 },
     { dodgeRate: 0.01, luck: 0.015 }
   ),
-  // ---- 二创第四批:苍篁云剑诀/分神衍念诀/金身炼体诀/春雷蛰龙变/玉炼神诀/五行幻世道诀 ----
+  // ---- 二创第四批:苍篁剑诀/分神衍念诀/金身炼体诀/惊蛰变/炼神诀/五行幻世诀 ----
   g(
     'm_canghuang',
-    '苍篁云剑诀',
+    '苍篁剑诀',
     'main',
     'divine',
     10,
@@ -752,7 +752,7 @@ export const GONGFA: GongfaDef[] = [
   ),
   g(
     'x_chunlei',
-    '春雷蛰龙变',
+    '惊蛰变',
     'secret',
     'heaven',
     7,
@@ -762,7 +762,7 @@ export const GONGFA: GongfaDef[] = [
   ),
   g(
     's_lianshen',
-    '玉炼神诀',
+    '炼神诀',
     'sub',
     'immortal',
     11,
@@ -772,7 +772,7 @@ export const GONGFA: GongfaDef[] = [
   ),
   g(
     'm_wuxing',
-    '五行幻世道诀',
+    '五行幻世诀',
     'main',
     'divine',
     20,

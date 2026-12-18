@@ -3,7 +3,7 @@ import { SECRET_LAYERS, SECRET_MAX_LOSSES } from '@/data/secretRealms'
 /**
  * 秘境进度形制。
  *
- * 秘境是「出则散」的一次性内容:三层、败两次即被逐出。
+ * 秘境是「出则散」的一次性内容:旧五处三层、深层五/七层,败两次即被逐出。
  * 而界面上这两样都只是数字:「第 2/3 层」一行、「已败 1 场 · 再败 1 场逐出」一行。
  * 要不要再入一层,取决于「还差几层见底」与「还能败几次」——
  * 两个都该是可数的形制,而不是要自己去减的两个数。
@@ -35,8 +35,8 @@ export interface RealmProgress {
  * @param layer 当前层
  * @param losses 已败场数
  */
-export function realmProgress(layer: number, losses: number): RealmProgress {
-  const total = Math.max(1, Math.floor(SECRET_LAYERS))
+export function realmProgress(layer: number, losses: number, layers: number = SECRET_LAYERS): RealmProgress {
+  const total = Math.max(1, Math.floor(Number.isFinite(layers) ? layers : SECRET_LAYERS))
   const lv = Number.isFinite(layer) ? Math.max(0, Math.min(total, Math.floor(layer))) : 0
   const lost = Number.isFinite(losses) ? Math.max(0, Math.min(SECRET_MAX_LOSSES, Math.floor(losses))) : 0
   return {

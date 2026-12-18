@@ -43,6 +43,22 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useLoreStore } from '@/stores/lore'
 import { useDongfuStore } from '@/stores/dongfu'
 import { useUiStore } from '@/stores/ui'
+import { herbGradeOfMajor, HERB_GRADE_SHORT, type HerbGrade } from '@/data/herbGrades'
+import {
+  AVATAR_MIN_MAJOR,
+  FORMATION_EYE_MAX,
+  GARDEN_GROW_SEC,
+  GARDEN_SEED_COST,
+  GARDEN_YIELD,
+  PUPPET_MAX_GRADE,
+  QINGCI_ARTIFACT_ID,
+  avatarCultRate,
+  avatarLevelCap,
+  avatarProgressNeed,
+  formationDef,
+  gardenSpeedMult,
+  talismanDef
+} from '@/data/batch5'
 
 export function equipLevelCap(): number {
   return EQUIP_MAX_LEVEL_BASE + useDongfuStore().forgeCapBonus
@@ -604,4 +620,306 @@ export function tickBenmingWarmth(dtMinutes: number): void {
   const inventory = useInventoryStore()
   inventory.benmingMajor = usePlayerStore().major
   inventory.gainBenmingWarmth(dtMinutes)
+}
+
+// ============ 二创第五批服务:阵法 / 身外化身 / 傀儡 / 灵药园 / 灵符 ============
+
+/** 布阵/换阵耗:玄铁 + 灵石(层级折算同 pillCraftCost 一把尺) */
+export function formationDeployCost(): { ore: number; stone: GNum } {
+  const player = usePlayerStore()
+  const dongfu = useDongfuStore()
+  return { ore: 5 * dongfu.formation.eyeLv, stone: stoneByTier(maxTierForMajor(player.major), 20 + 10 * dongfu.formation.eyeLv) }
+}
+
+export function deployFormation(id: string): boolean {
+  const player = usePlayerStore()
+  const dongfu = useDongfuStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const def = formationDef(id)
+  if (!def) return false
+  if (dongfu.levels.mansion < 1) {
+    ui.toast('洞府未建', 'warn')
+    return false
+  }
+  if (player.major < def.minMajor) {
+    ui.toast(`需${REALMS[def.minMajor]?.name ?? ''}境`, 'warn')
+    return false
+  }
+  if (dongfu.formation.id === id) return false
+  const cost = formationDeployCost()
+  if (!resources.hasSmall('ore', cost.ore)) {
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendStone(cost.stone)
+  dongfu.formation = { ...dongfu.formation, id }
+  playSfx('success')
+  ui.toast(`已布${def.name}`, 'success')
+  return true
+}
+
+/** 升阵眼耗:随目标等级涨 */
+export function formationEyeCost(): { ore: number; stone: GNum } | null {
+  const player = usePlayerStore()
+  const dongfu = useDongfuStore()
+  const next = dongfu.formation.eyeLv + 1
+  if (next > FORMATION_EYE_MAX) return null
+  return { ore: 10 * next, stone: stoneByTier(maxTierForMajor(player.major), 30 * next) }
+}
+
+export function upgradeFormationEye(): boolean {
+  const dongfu = useDongfuStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const cost = formationEyeCost()
+  if (!cost) {
+    ui.toast('阵眼已满级', 'warn')
+    return false
+  }
+  if (!resources.hasSmall('ore', cost.ore)) {
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendStone(cost.stone)
+  dongfu.formation = { ...dongfu.formation, eyeLv: dongfu.formation.eyeLv + 1 }
+  playSfx('success')
+  ui.toast(`阵眼 ${dongfu.formation.eyeLv} 级`, 'success')
+  return true
+}
+
+/** 凝练身外化身耗:悟道点 + 灵石 */
+export function avatarCondenseCost(): { wudao: number; stone: GNum } {
+  const player = usePlayerStore()
+  return { wudao: 20, stone: stoneByTier(maxTierForMajor(player.major), 80) }
+}
+
+export function condenseAvatar(): boolean {
+  const player = usePlayerStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  if (player.avatar) return false
+  if (player.major < AVATAR_MIN_MAJOR) {
+    ui.toast('需元婴境', 'warn')
+    return false
+  }
+  const cost = avatarCondenseCost()
+  if (!resources.hasSmall('wudao', cost.wudao)) {
+    ui.toast(`悟道点尚差 ${cost.wudao - resources.wudao}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('wudao', cost.wudao)
+  resources.spendStone(cost.stone)
+  player.avatar = { level: 1, progressSec: 0 }
+  playSfx('success')
+  ui.toast('身外化身已凝', 'success')
+  return true
+}
+
+/** 制造一具傀儡耗:玄铁/器灵尘/灵石随编队规模与阶位涨 */
+export function puppetCraftCost(): { ore: number; dust: number; stone: GNum } {
+  const player = usePlayerStore()
+  const inventory = useInventoryStore()
+  const { count, grade } = inventory.puppets
+  return {
+    ore: 12 + count * 2 + grade * 8,
+    dust: 6 + count + grade * 4,
+    stone: stoneByTier(maxTierForMajor(player.major), 15 + count * 3 + grade * 10)
+  }
+}
+
+export function craftPuppet(cap: number): boolean {
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  if (inventory.puppets.count >= cap) {
+    ui.toast(`编队已满 ${cap} 具`, 'warn')
+    return false
+  }
+  const cost = puppetCraftCost()
+  if (!resources.hasSmall('ore', cost.ore)) {
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasSmall('dust', cost.dust)) {
+    ui.toast(`器灵尘尚差 ${cost.dust - resources.dust}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendSmall('dust', cost.dust)
+  resources.spendStone(cost.stone)
+  if (!inventory.addPuppet(cap)) return false
+  playSfx('success')
+  ui.toast(`傀儡 ${inventory.puppets.count} 具`, 'success')
+  return true
+}
+
+/** 傀儡编队升阶耗:整队同升,耗随具数与目标阶涨 */
+export function puppetGradeCost(): { ore: number; dust: number; stone: GNum } | null {
+  const player = usePlayerStore()
+  const inventory = useInventoryStore()
+  const { count, grade } = inventory.puppets
+  if (count <= 0 || grade >= PUPPET_MAX_GRADE) return null
+  const next = grade + 1
+  return {
+    ore: count * 8 * next,
+    dust: count * 5 * next,
+    stone: stoneByTier(maxTierForMajor(player.major), count * 12 * next)
+  }
+}
+
+export function upgradePuppets(): boolean {
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const cost = puppetGradeCost()
+  if (!cost) {
+    ui.toast(inventory.puppets.count <= 0 ? '暂无傀儡' : '傀儡已满阶', 'warn')
+    return false
+  }
+  if (!resources.hasSmall('ore', cost.ore)) {
+    ui.toast(`玄铁尚差 ${cost.ore - resources.ore}`, 'warn')
+    return false
+  }
+  if (!resources.hasSmall('dust', cost.dust)) {
+    ui.toast(`器灵尘尚差 ${cost.dust - resources.dust}`, 'warn')
+    return false
+  }
+  if (!resources.hasStone(cost.stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendSmall('dust', cost.dust)
+  resources.spendStone(cost.stone)
+  if (!inventory.gradeUpPuppets()) return false
+  playSfx('success')
+  ui.toast(`傀儡 ${inventory.puppets.grade} 阶`, 'success')
+  return true
+}
+
+/** 青瓷催熟瓶状态:持有/佩带(随身生效) */
+export function qingciState(): { owned: boolean; equipped: boolean } {
+  const inventory = useInventoryStore()
+  return {
+    owned: inventory.artifacts.some(a => a.defId === QINGCI_ARTIFACT_ID),
+    equipped: inventory.currentArtifacts.some(a => a.defId === QINGCI_ARTIFACT_ID)
+  }
+}
+
+/** 灵药园下种:耗同品灵草作种,品阶随当前境界 */
+export function plantGarden(plotIdx: number): boolean {
+  const player = usePlayerStore()
+  const dongfu = useDongfuStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const plot = dongfu.garden[plotIdx]
+  if (!plot || plot.grade > 0) return false
+  const grade = herbGradeOfMajor(player.major)
+  if (!resources.hasHerb(grade, GARDEN_SEED_COST)) {
+    ui.toast(`${HERB_GRADE_SHORT[grade]}灵草尚差 ${GARDEN_SEED_COST - resources.herbOf(grade)}`, 'warn')
+    return false
+  }
+  resources.spendHerb(grade, GARDEN_SEED_COST)
+  dongfu.garden = dongfu.garden.map((g, i) => (i === plotIdx ? { grade, growthSec: 0 } : g))
+  playSfx('success')
+  ui.toast('已下种', 'success')
+  return true
+}
+
+/** 灵药园收获:熟了才收,入 resources.herbByGrade 供炼丹 */
+export function harvestGarden(plotIdx: number): boolean {
+  const dongfu = useDongfuStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const plot = dongfu.garden[plotIdx]
+  if (!plot || plot.grade <= 0 || plot.growthSec < GARDEN_GROW_SEC) return false
+  const grade = plot.grade as HerbGrade
+  const amount = GARDEN_YIELD + (qingciState().equipped ? 2 : 0)
+  resources.addHerb(grade, amount)
+  dongfu.garden = dongfu.garden.map((g, i) => (i === plotIdx ? { grade: 0, growthSec: 0 } : g))
+  playSfx('success')
+  ui.toast(`${HERB_GRADE_SHORT[grade]}灵草 +${amount}`, 'success')
+  return true
+}
+
+/** 制一张灵符:耗当前境品灵草 + 灵石 */
+export function craftTalisman(id: string): boolean {
+  const player = usePlayerStore()
+  const inventory = useInventoryStore()
+  const resources = useResourcesStore()
+  const ui = useUiStore()
+  const def = talismanDef(id)
+  if (!def) return false
+  const grade = herbGradeOfMajor(player.major)
+  if (!resources.hasHerb(grade, def.herb)) {
+    ui.toast(`${HERB_GRADE_SHORT[grade]}灵草尚差 ${def.herb - resources.herbOf(grade)}`, 'warn')
+    return false
+  }
+  const stone = stoneByTier(maxTierForMajor(player.major), def.stoneAmt)
+  if (!resources.hasStone(stone)) {
+    ui.toast('灵石不足', 'warn')
+    return false
+  }
+  resources.spendHerb(grade, def.herb)
+  resources.spendStone(stone)
+  inventory.addTalisman(id, 1)
+  playSfx('success')
+  ui.toast(`制成${def.name}`, 'success')
+  return true
+}
+
+/** 真战斗扣灵符库存:只扣实际燃掉的,模拟/预览不走这里 */
+export function consumeTalismans(ids: readonly string[] | undefined): void {
+  if (!ids || ids.length === 0) return
+  const inventory = useInventoryStore()
+  for (const id of ids) inventory.spendTalisman(id, 1)
+}
+
+/**
+ * 第五批周期结算:分身代修 + 灵药园生长。
+ * 在线 engine.advance 与离线 settleOffline 同调此口(离线传 effSec,同 dongfu.produce)。
+ */
+export function tickBatch5(dtSec: number): void {
+  if (!Number.isFinite(dtSec) || dtSec <= 0) return
+  const player = usePlayerStore()
+  const dongfu = useDongfuStore()
+  if (player.avatar && player.avatar.level > 0 && !player.dead) {
+    const rate = avatarCultRate(player.avatar.level)
+    player.gainExp(mulN(gn(player.cultPerSec * rate), dtSec))
+    let { level, progressSec } = player.avatar
+    progressSec += dtSec
+    const cap = avatarLevelCap(player.major)
+    while (level < cap && progressSec >= avatarProgressNeed(level)) {
+      progressSec -= avatarProgressNeed(level)
+      level += 1
+    }
+    if (level >= cap) progressSec = Math.min(progressSec, avatarProgressNeed(level))
+    player.avatar = { level, progressSec }
+  }
+  const { owned, equipped } = qingciState()
+  const speed = gardenSpeedMult(owned, equipped)
+  if (dongfu.garden.some(g => g.grade > 0 && g.growthSec < GARDEN_GROW_SEC)) {
+    dongfu.garden = dongfu.garden.map(g =>
+      g.grade > 0 ? { ...g, growthSec: Math.min(GARDEN_GROW_SEC, g.growthSec + dtSec * speed) } : g
+    )
+  }
 }

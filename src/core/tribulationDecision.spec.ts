@@ -36,8 +36,8 @@ describe('① 劫型派生', () => {
     setActivePinia(createPinia())
   })
 
-  it('五种劫型完整', () => {
-    expect(TRIBULATIONS.length).toBe(5)
+  it('六种劫型完整', () => {
+    expect(TRIBULATIONS.length).toBe(6)
     for (const t of TRIBULATIONS) {
       expect(t.dmgMult).toBeGreaterThan(0)
       expect(t.desc).toBeTruthy()

@@ -3,7 +3,7 @@
  * 每种劫型须有 ≥2 条互不相同的解法;spec 钉:core/tribulationSpace.spec.ts。
  */
 
-export type TribulationKind = 'thunder' | 'counterflow' | 'soulrend' | 'ironbody' | 'heavyrush'
+export type TribulationKind = 'thunder' | 'counterflow' | 'soulrend' | 'ironbody' | 'heavyrush' | 'deeprumble'
 
 /** 波形:劫雷在各波之间如何分布 */
 export type TribulationWaveShape =
@@ -11,6 +11,8 @@ export type TribulationWaveShape =
   | 'even'
   /** 前重后轻:起手数波重击,其后转缓 */
   | 'frontLoaded'
+  /** 后重前轻:末两波沉雷压顶,前段留气力给恢复与护盾 */
+  | 'backLoaded'
 
 export interface TribulationDef {
   id: TribulationKind
@@ -78,6 +80,18 @@ export const TRIBULATIONS: TribulationDef[] = [
     healMult: 1,
     shieldMult: 1.25,
     waveShape: 'frontLoaded'
+  },
+  {
+    // 二创第五批:沉雷劫。后重波形,解法至少两条——护盾留到末段硬抗,
+    // 或靠恢复在前段攒回气血;抗性堆叠同样管用(见 tribulationSpace 多解门)。
+    id: 'deeprumble',
+    name: '沉雷',
+    seal: '沉',
+    desc: '前段沉闷 · 末两道极重 · 护盾增效',
+    dmgMult: 1.0,
+    healMult: 1.05,
+    shieldMult: 1.2,
+    waveShape: 'backLoaded'
   }
 ]
 

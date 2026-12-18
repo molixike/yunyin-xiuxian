@@ -164,7 +164,7 @@ describe('青云遗篇 · 道源兑换', () => {
 describe('苍篁联动 · 剑阵加成', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('benmingMods:听潮剑与苍篁云剑诀各一份,可叠加,未成阵不生效', () => {
+  it('benmingMods:听潮剑与苍篁剑诀各一份,可叠加,未成阵不生效', () => {
     const def = artifactDef('af_qingming_jian')!
     const base = benmingMods(def, 0, 900, 0, 4, def.quality)
     const sword = benmingMods(def, 0, 900, 0, 4, def.quality, { qingyunSword: true })
@@ -175,7 +175,7 @@ describe('苍篁联动 · 剑阵加成', () => {
     expect(noArray.attackPct ?? 0).toBe(0)
   })
 
-  it('inventory 出口:装备听潮剑且主修苍篁云剑诀时联动真进 equipMods', () => {
+  it('inventory 出口:装备听潮剑且主修苍篁剑诀时联动真进 equipMods', () => {
     const inventory = useInventoryStore()
     const cultivation = useCultivationStore()
     inventory.addArtifact('af_qingming_jian')
@@ -260,13 +260,12 @@ describe('二创第四批 · 原创专名零命中', () => {
       '玄天',
       '真言宝轮',
       '噬金虫',
-      '啼魂',
+      // 「啼魂灵猿」「惊蛰变」为仓主定稿名(2026-12-18 明确不改名),不在零命中名单
       '银月',
       '青元剑诀',
       '大衍诀',
       '明王诀',
       '惊蛰决',
-      '惊蛰变',
       '炼神术',
       '大五行幻世诀'
     ]

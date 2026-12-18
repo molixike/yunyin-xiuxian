@@ -4,7 +4,7 @@
     <!-- 换行放宽:200% 缩放下「秘境」+ 门类芯片 + 层数挤不进一行,不换行会顶出右缘 -->
     <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span class="font-kai text-[14px] tracking-[0.2em] text-ink">秘境</span>
-      <span class="chip-ink !text-[9px]">{{ gate === 'celestial' ? '天界秘境' : '凡境秘境' }} · {{ cnNumber(SECRET_LAYERS) }}层 · 出则散</span>
+      <span class="chip-ink !text-[9px]">{{ gate === 'celestial' ? '天界秘境' : '凡境秘境' }} · 出则散</span>
       <span v-if="state" class="ml-auto flex items-center gap-1.5 text-[10px] tabular text-gold-ink">
         <!--
           层数刻度:要不要再入一层,取决于「还差几层见底」(见 ui/realmProgress)。
@@ -85,7 +85,8 @@
             <span class="text-[10px] tabular" :class="row.payable ? 'text-ink-faint' : 'text-cinnabar'">
               {{ row.cost }}
             </span>
-            <span class="ml-auto text-[10px] text-azure">入 境 →</span>
+            <span class="text-[10px] text-ink-faint">{{ cnNumber(secretLayersOf(row.def)) }}层 · 末层首领<template v-if="row.def.cooldownHours"> · 冷却 {{ row.def.cooldownHours }} 时</template></span>
+            <span class="ml-auto text-[10px] text-azure">{{ row.cooling ? '冷却中' : '入 境 →' }}</span>
           </span>
           <span v-if="row.block" class="mt-0.5 block text-[10px] tabular text-cinnabar">
             {{ row.block }}
@@ -114,12 +115,11 @@
   import { usePlayerStore } from '@/stores/player'
   import { useEndgameStore } from '@/stores/endgame'
   import { useUiStore } from '@/stores/ui'
-  import { secretRealmDef, type SecretRealmDef } from '@/data/secretRealms'
+  import { secretLayersOf, secretRealmDef, type SecretRealmDef } from '@/data/secretRealms'
   import { isTopGain, realmEntryLabel, realmMark } from '@/ui/realmMark'
   import { realmLayerPips, realmLifePips, realmProgress, SECRET_MAX_LOSSES } from '@/ui/realmProgress'
   import { cnNumber } from '@/utils/format'
   import {
-    SECRET_LAYERS,
     abandonRealm,
     availableRealms,
     currentRealm,
@@ -140,8 +140,6 @@
   const props = withDefaults(defineProps<{ gate?: 'mortal' | 'celestial' }>(), { gate: 'mortal' })
 
   const unlocked = computed(() => realmUnlock(props.gate))
-  /** 秘境进度形制:层数与剩余败场(见 ui/realmProgress) */
-  const progress = computed(() => realmProgress(state.value?.layer ?? 0, state.value?.losses ?? 0))
 
   /** 在境中(仅认本册):`currentRealm` 全局单份不分册,须按 gate 过滤,与 `availableRealms` 同口径 */
   const state = computed(() => {
@@ -157,6 +155,10 @@
     return d && d.gate !== props.gate ? d : null
   })
   const def = computed<SecretRealmDef | undefined>(() => (state.value ? secretRealmDef(state.value.realmId) : undefined))
+  /** 秘境进度形制:层数与剩余败场(见 ui/realmProgress) */
+  const progress = computed(() =>
+    realmProgress(state.value?.layer ?? 0, state.value?.losses ?? 0, def.value ? secretLayersOf(def.value) : undefined)
+  )
   const busy = computed(() => endgameBusy(endgame.worldRun, player.secretRealm, useAdventureStore().session))
 
   /**
@@ -172,7 +174,13 @@
   function realmRow(r: SecretRealmDef) {
     const mark = realmMark(r)
     const short = entryShortfallOf(r, player.major)
-    const block = busy.value ? busy.value.reason : (short?.reason ?? null)
+    const coolingUntil = player.secretCooldownUntil[r.id] ?? 0
+    const cooling = coolingUntil > Date.now()
+    const block = busy.value
+      ? busy.value.reason
+      : cooling
+        ? `冷却中 · 还需 ${Math.ceil((coolingUntil - Date.now()) / 60000)} 分钟`
+        : (short?.reason ?? null)
     const cost = entryCostText(r, player.major)
     const payable = block === null
     return {
@@ -182,6 +190,7 @@
       block,
       payable,
       topGain: isTopGain(mark),
+      cooling,
       label: realmEntryLabel(mark, cost, block),
       healPct: `${mark.heal * 100}%`,
       gainPct: `${mark.gain * 100}%`

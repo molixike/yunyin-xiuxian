@@ -11,6 +11,7 @@ import { buffCapSec } from '@/core/buffCap'
 import { useDongfuStore } from '@/stores/dongfu'
 import { useInventoryStore } from '@/stores/inventory'
 import { asArray, asNumberRecord, asRecord, asStringArray, asTimestamp } from '@/utils/saveShape'
+import { puppetCapOf } from '@/data/batch5'
 
 /** 功法在某等级下的属性 */
 export function gongfaModsAt(id: string, level: number): StatMods {
@@ -39,7 +40,7 @@ export const useCultivationStore = defineStore(
     /** 功法悟道分支:gongfaId → branchId(满级后择一) */
     const gongfaBranch = ref<Record<string, string>>({})
 
-    /** 主修镜像同步给 inventory(苍篁云剑诀剑阵联动判据;inventory 不反向读本仓,免成环) */
+    /** 主修镜像同步给 inventory(苍篁剑诀剑阵联动判据;inventory 不反向读本仓,免成环) */
     function syncMainMirror(): void {
       useInventoryStore().mainGongfaMirror = mainGongfa.value
     }
@@ -174,6 +175,11 @@ export const useCultivationStore = defineStore(
       }
       return mergeMods(sources)
     })
+
+    /** 傀儡编队上限:分神御傀术/分神衍念诀习得与层数真联动(口径见 data/batch5) */
+    const puppetCap = computed(() =>
+      puppetCapOf(learned.value['s_fenshen_yukui'] ?? 0, learned.value['s_fenshen_yannian'] ?? 0)
+    )
 
     /** 主修功法附带的战斗技能 */
     const mainSkill = computed<CombatSkill | null>(() => {
@@ -313,6 +319,7 @@ export const useCultivationStore = defineStore(
       gongfaBranch,
       gongfaMods,
       buffMods,
+      puppetCap,
       mainSkill,
       learn,
       upgrade,

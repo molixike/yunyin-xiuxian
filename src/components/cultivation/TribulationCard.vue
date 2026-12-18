@@ -3,7 +3,7 @@
   <div class="rounded-md bg-paper-deep/60 px-2.5 py-1.5">
     <p class="text-[10px] text-ink-faint">{{ needTribulation ? '此劫' : '渡劫' }}</p>
     <template v-if="tribPlan">
-      <!-- 劫印:五种劫型各一枚单字印(雷/流/魂/躯/压),数据里早备好而界面一处未用 -->
+      <!-- 劫印:六种劫型各一枚单字印(雷/流/魂/躯/压),数据里早备好而界面一处未用 -->
       <p class="flex items-center gap-1.5">
         <span
           v-if="mark.seal"
@@ -18,7 +18,7 @@
         </span>
       </p>
       <p class="text-[10px] text-ink-faint">
-        劫势:{{ verdictLabel(tribPlan.verdict) }}
+        劫势:{{ verdictLabel(tribPlan.verdict) }} · 渡过淬体得修为
         <template v-if="tribPlan.risks.length"> · {{ tribPlan.risks[0] }}</template>
       </p>
     </template>
@@ -35,6 +35,6 @@
   /** 读数与详情面板同走 useTribulation */
   const props = defineProps<{ needTribulation: boolean }>()
   const { PLAN_COLOR, tribPlan } = useTribulation(() => props.needTribulation)
-  /** 劫印:五种劫型各一枚单字印(见 ui/tribMark) */
+  /** 劫印:六种劫型各一枚单字印(见 ui/tribMark) */
   const mark = computed(() => tribMarkOf(tribPlan.value?.def))
 </script>

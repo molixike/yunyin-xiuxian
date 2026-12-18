@@ -213,6 +213,14 @@ export function resistScore(mods: StatMods, relief: TribulationRelief = NO_RELIE
  * 灵根卸力不减总伤:削掉的起手伤害平摊回后续波次,总量守恒。
  */
 export function waveMultiplier(def: TribulationDef, wave: number, waves: number, relief: TribulationRelief = NO_RELIEF): number {
+  if (def.waveShape === 'backLoaded') {
+    // 沉雷:末两波加重、前段转缓;灵根卸力削末波、平摊回前段,总量守恒
+    const ease = Math.min(1, Math.max(0, relief.backLoadEase))
+    const cut = 0.4 * ease
+    if (wave > waves - 2) return def.dmgMult * (1.4 - cut)
+    const spread = waves > 2 ? (cut * 2) / (waves - 2) : 0
+    return def.dmgMult * (0.8 + spread)
+  }
   if (def.waveShape !== 'frontLoaded') return def.dmgMult
   // 重压:前两波加重、其后转缓,总量相近
   const FRONT = 2

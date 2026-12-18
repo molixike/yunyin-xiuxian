@@ -11,6 +11,7 @@ import { pactDef } from '@/data/pacts'
 import { MUTATORS } from '@/data/mutators'
 import { EXPEDITION_GUARDIAN_LAYER, EXPEDITION_ROUTE_LAYERS, MUTATION_FOES } from '@/data/endgame'
 import { buildPlayerSnap } from './playerSnap'
+import { consumeTalismans } from './forge'
 import { detectBuild } from './buildDetect'
 import {
   celestialFoeCaliber,
@@ -182,6 +183,7 @@ function fightStep(run: WorldRunState, world: CelestialWorldDef, foeShape: World
   const startCap = baseRules?.playerStartHpPct ?? 1
   const fightRules = withCarriedHp(baseRules, run)
   const result = resolveCombat(runSnap(run), foe, rng, fightRules)
+  consumeTalismans(result.talismansUsed)
 
   const row = { foeName: foe.name, win: result.win, rounds: result.rounds, hpLeftPct: result.playerHpPct }
   const next: WorldRunState = {
@@ -419,6 +421,7 @@ export function challengeMutation(mutatorIds: string[]): MutationResult | null {
     foes.push(worldFoeSnap(MUTATION_FOES[i % MUTATION_FOES.length]!, ref, Math.pow(MUTATION_ESCALATION, i), judgement))
   }
   const report = runGauntlet(buildPlayerSnap(true), foes, rules, 0.4, rng, { perWinPlayerMods: perWinMods() })
+  consumeTalismans(report.talismansUsed)
   let reward = 0
   if (report.cleared) {
     reward = MUTATION_BASE_REWARD

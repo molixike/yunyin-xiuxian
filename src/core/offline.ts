@@ -46,6 +46,7 @@ import { currentRegionEvent, regionEventDef } from './regionEvent'
 import { placeContent } from './mortalWorldService'
 import { expFromSecs, stoneByTier } from './formulas'
 import { breakthroughInfo } from './breakthrough'
+import { tickBatch5 } from './forge'
 import { checkSuppression, settleSuppressedRegions, suppressRateLine } from './suppress'
 import { gainBondOpportunities } from './daoluService'
 import { harvestMaterials, noteEnemy, noteEnemyMany, studyTick } from './loreService'
@@ -189,6 +190,8 @@ export function settleOffline(nowMs: number): OfflineSummary | null {
   const oreBefore = resources.ore
   const wudaoBefore = resources.wudao
   dongfu.produce(effSec)
+  // 分身代修 + 灵药园生长:与在线同口径,按 effSec 结
+  tickBatch5(effSec)
 
   // 藏经阁被动钻研:与在线同源
   studyTick(effSec)

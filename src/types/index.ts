@@ -769,6 +769,10 @@ export interface CombatantSnap {
   archetype?: BossArchetype
   /** 铁壁共鸣未用标记(首次致命伤保留 1 点气血) */
   ironwallBrace?: boolean
+  /** 助战者(二创第五批身外化身/傀儡):每 interval 回合额外出手,伤害 = 本体攻击 × mult */
+  allies?: { name: string; mult: number; interval: number }[]
+  /** 随身灵符 id(二创第五批):战斗自动触发,触发清单回 CombatResult.talismansUsed 供真战斗扣库存 */
+  talismans?: string[]
 }
 
 export interface CombatLogEntry {
@@ -815,6 +819,8 @@ export interface CombatResult {
   firstMove?: { playerFirst: boolean; playerSpeed: number; enemySpeed: number }
   /** 战斗遥测(旧存档可能缺失) */
   stats?: { player: CombatSideStats; enemy: CombatSideStats }
+  /** 本场燃掉的灵符 id;模拟/预览不扣,真战斗入口据此扣库存 */
+  talismansUsed?: string[]
 }
 
 /** 战斗规则修正:道途与特殊世界的载体,只改本场规则参数,不改引擎逻辑 */

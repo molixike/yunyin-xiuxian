@@ -35,6 +35,7 @@ import {
   COMBAT_HP_BASE
 } from '@/data/constants'
 import { artifactValue } from '@/data/artifacts'
+import { talismanDef } from '@/data/batch5'
 import { beastIcon } from '@/data/beastFamilies'
 import { modOf, capChance } from './statsCalc'
 import { enemyGearFactor, powerScale, powerScore } from './formulas'
@@ -260,6 +261,20 @@ export function resolveCombat(
   }
   push('info', 'sys', `你与【${eSnap.name}】狭路相逢。`)
 
+  // 灵符(二创第五批):只认玩家随身那份,每种每场至多燃一张;触发即记账,扣库存由真战斗入口做
+  const talismansLeft = new Set((pEff.talismans ?? []).filter(id => talismanDef(id)))
+  const talismansUsed: string[] = []
+  const burnTalisman = (kind: string): string | null => {
+    for (const id of talismansLeft) {
+      if (talismanDef(id)?.kind === kind) {
+        talismansLeft.delete(id)
+        talismansUsed.push(id)
+        return talismanDef(id)!.name
+      }
+    }
+    return null
+  }
+
   const applyDamage = (attacker: Fighter | null, target: Fighter, dmg: GNum, bypassShield = false): boolean => {
     let remain = { ...dmg }
     let shieldBroken = false
@@ -482,6 +497,46 @@ export function resolveCombat(
       }
     }
     if (isZero(foe.hp)) return
+    // 助战者与灵符只随玩家一方出手(敌方快照不带这两份)
+    if (self.snap.isPlayer) {
+      for (const ally of self.snap.allies ?? []) {
+        if (isZero(foe.hp)) return
+        if (ally.interval > 0 && round % ally.interval === 0 && ally.mult > 0) {
+          const dmgAmt = mulN(self.snap.attack, ally.mult)
+          applyDamage(self, foe, dmgAmt)
+          push('proc', side, `${ally.name}自侧翼出手!`, dmgAmt)
+        }
+      }
+      if (isZero(foe.hp)) return
+      if (round === 1) {
+        const shieldName = burnTalisman('shield')
+        if (shieldName) {
+          gainShield(self, mulN(self.snap.maxHp, 0.15))
+          push('shield', side, `【${shieldName}】自燃,护盾加身。`)
+        }
+        const atkName = burnTalisman('attack')
+        if (atkName && !isZero(foe.hp)) {
+          const dmgAmt = mulN(self.snap.attack, 0.8)
+          applyDamage(self, foe, dmgAmt)
+          push('proc', side, `【${atkName}】自燃,烈火扑向敌手!`, dmgAmt)
+        }
+      }
+      if (isZero(foe.hp)) return
+      if (hpPct(self) < 0.5) {
+        const healName = burnTalisman('heal')
+        if (healName) {
+          healSelf(self, mulN(self.snap.maxHp, 0.25))
+          push('heal', side, `【${healName}】自燃,回春之力疗伤。`)
+        }
+      }
+      if (hpPct(self) < 0.4) {
+        const escName = burnTalisman('escape')
+        if (escName) {
+          gainShield(self, mulN(self.snap.maxHp, 0.25))
+          push('shield', side, `【${escName}】自燃,遁光护体。`)
+        }
+      }
+    }
     if (self.stunned) {
       self.stunned = false
       self.stats.stunnedTurns += 1
@@ -608,7 +663,8 @@ export function resolveCombat(
     playerHpPct: hpPct(p),
     foeOrigin: eSnap.origin,
     firstMove: { playerFirst: pFirst, playerSpeed: pSpeed, enemySpeed: eSpeed },
-    stats: { player: p.stats, enemy: e.stats }
+    stats: { player: p.stats, enemy: e.stats },
+    talismansUsed
   }
 }
 

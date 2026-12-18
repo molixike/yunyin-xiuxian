@@ -166,7 +166,7 @@ describe('天劫解法空间审计', () => {
         ).toBeGreaterThanOrEqual(1)
       })
     }
-    console.log(`\n  非全满可渡形态数(雷鸣/逆流/裂魂/铁躯/重压;天时 ×${worstWeather}):`)
+    console.log(`\n  非全满可渡形态数(雷鸣/逆流/裂魂/铁躯/重压/沉雷;天时 ×${worstWeather}):`)
     for (const r of rows) console.log(`    ${r}`)
   })
 })

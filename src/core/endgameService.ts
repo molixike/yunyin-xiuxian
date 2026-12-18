@@ -23,6 +23,7 @@ import { MAX_MAJOR, WORLD_BREAK_MAJOR } from '@/data/realms'
 import { maxTierForMajor } from '@/data/regions'
 import { stoneByTier } from './formulas'
 import { buildPlayerSnap } from './playerSnap'
+import { consumeTalismans } from './forge'
 import { detectBuild } from './buildDetect'
 import { perWinModsOf } from './daoDepth'
 import { recordMilestone, trackClearRecords } from './identity'
@@ -456,6 +457,7 @@ export function rewriteMark(mark: DaoMark): ExpeditionResult | null {
   const report = runGauntlet(buildPlayerSnap(true), foes, rules, 'healBetweenPct' in target ? target.healBetweenPct : 0.5, markRng, {
     perWinPlayerMods: perWin
   })
+  consumeTalismans(report.talismansUsed)
   const beaten = report.cleared && report.totalRounds < mark.rounds
   if (beaten) {
     recordMilestone('first_rewrite')
@@ -511,6 +513,7 @@ export function challengeTrial(trialId: string): ExpeditionResult | null {
   const perWin = perWinModsOf(endgame.daoPath)
   const trialRng = new RandomService(mulberry32(seedOf(trial.id, 0)))
   const report = runGauntlet(buildPlayerSnap(true), foes, rules, trial.healBetweenPct, trialRng, { perWinPlayerMods: perWin })
+  consumeTalismans(report.talismansUsed)
 
   let reward = 0
   if (report.cleared) {

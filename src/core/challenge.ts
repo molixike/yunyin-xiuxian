@@ -19,6 +19,7 @@ import {
   type CelestialJudgement
 } from './gauntlet'
 import { buildPlayerSnap } from './playerSnap'
+import { consumeTalismans } from './forge'
 import { currentDaoRules, endgameUnlocked, recordMark, type ExpeditionResult } from './endgameService'
 import { recordMilestone } from './identity'
 import { perWinModsOf } from './daoDepth'
@@ -140,6 +141,7 @@ export function undertakeChallenge(draft: ChallengeDraft, verdict: ChallengeVerd
   }
   const name = draft.name.trim() || '无名之约'
   const report = runGauntlet(buildPlayerSnap(true), draftFoes(draft.worldId, ref, judgement), rules, world.healBetweenPct, rng, opts)
+  consumeTalismans(report.talismansUsed)
   let reward = 0
   if (report.cleared) {
     reward = verdict.reward

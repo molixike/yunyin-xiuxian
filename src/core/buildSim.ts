@@ -215,7 +215,7 @@ export function tribulationSolvableKinds(profile: BuildProfile, targetMajor: num
   return TRIBULATIONS.filter(def => traceTribulation(def, snap.mods, targetMajor).survived).map(def => def.id)
 }
 
-/** 按流派词条推演天劫存活;不指定 kind 取严格口径:五种劫型皆可渡 */
+/** 按流派词条推演天劫存活;不指定 kind 取严格口径:六种劫型皆可渡 */
 export function tribulationSurvives(profile: BuildProfile, targetMajor: number, kind?: TribulationKind): boolean {
   const snap = buildSnap(profile)
   if (kind) return traceTribulation(tribulationDef(kind), snap.mods, targetMajor).survived

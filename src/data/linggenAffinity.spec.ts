@@ -4,7 +4,7 @@
  * ElementAffinity.tendency 的接口注释写着「只描述牌面,不承诺数值」,
  * 所以这里**不比对数值**,只钉三件必须一致的事:
  *   1. tendency 里写的劫名 = tribulationDef(kind).name(写错劫名玩家会按错的劫去配装)
- *   2. kind 为 null(混沌通吃)时,tendency 必须说「五劫」而不是某个具体劫
+ *   2. kind 为 null(混沌通吃)时,tendency 必须说「六劫」而不是某个具体劫
  *   3. 有 kind 就必须有 relief 且非空(说了走哪条通道却不解锁任何缓解,等于空头承诺)
  */
 import { describe, expect, it } from 'vitest'
@@ -25,11 +25,11 @@ describe('灵根牌面 · 倾向文案与劫型一致', () => {
     expect(checked, '没有任何元素绑定具体劫型,说明结构变了').toBeGreaterThan(0)
   })
 
-  it('kind 为 null 时文案说「五劫」,且不点名任何一种劫', () => {
+  it('kind 为 null 时文案说「六劫」,且不点名任何一种劫', () => {
     let checked = 0
     for (const [el, aff] of ENTRIES) {
       if (aff.kind !== null) continue
-      expect(aff.tendency, `「${el}」通吃五劫,文案却没写「五劫」`).toContain('五劫')
+      expect(aff.tendency, `「${el}」通吃六劫,文案却没写「六劫」`).toContain('六劫')
       for (const t of TRIBULATIONS) {
         expect(aff.tendency.includes(t.name), `「${el}」通吃却点名了「${t.name}」`).toBe(false)
       }
@@ -41,7 +41,7 @@ describe('灵根牌面 · 倾向文案与劫型一致', () => {
   it('有劫型就必须解锁至少一条缓解通道', () => {
     for (const [el, aff] of ENTRIES) {
       if (aff.kind === null) {
-        // 通吃型可以不带 relief:它靠的是「五劫皆缓解」这一整体牌面
+        // 通吃型可以不带 relief:它靠的是「六劫皆缓解」这一整体牌面
         continue
       }
       expect(Object.keys(aff.relief).length, `「${el}」说了走 ${aff.kind} 通道,却没解锁任何缓解`).toBeGreaterThan(0)

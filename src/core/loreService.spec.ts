@@ -176,7 +176,7 @@ describe('藏经阁钻研(挂机推演)', () => {
     seedLoreIfNeeded()
     const lore = useLoreStore()
     const total = studiableRecipes(0, id => lore.recipeMastery(id)).length + lore.knownRecipeCount
-    for (let h = 0; h < 300; h += 1) studyTick(3600)
+    for (let h = 0; h < 10000 && !(lore.knownRecipeCount >= total && lore.studyFrac === 0); h += 1) studyTick(3600) // 第五批多一味低阶丹方,读通全架需更久
     expect(lore.knownRecipeCount).toBe(total)
     expect(lore.studyFrac).toBe(0)
   })
@@ -268,7 +268,7 @@ describe('灵材照面 · 来源归类', () => {
   /** addHerb,或 addSmall 首参不是残页/器灵尘/悟道点字面量 */
   const GRANT = /\baddHerb\(|\baddSmall\((?!\s*'(?:page|dust|wudao)')/
   const COUNTED = ['core/eventEngine.ts', 'core/loot.ts', 'core/offline.ts', 'core/secretRealm.ts']
-  const NOT_COUNTED = ['core/earlyGameService.ts', 'core/progress.ts', 'core/suppress.ts', 'stores/apprentice.ts', 'stores/dongfu.ts', 'stores/market.ts']
+  const NOT_COUNTED = ['core/earlyGameService.ts', 'core/forge.ts', 'core/progress.ts', 'core/suppress.ts', 'stores/apprentice.ts', 'stores/dongfu.ts', 'stores/market.ts'] // forge:灵药园收获是自种自收,不计照面
   /** 库存本体:定义 addHerb / addSmall */
   const STORE = ['stores/resources.ts']
 

@@ -120,6 +120,8 @@
       </div>
     </section>
 
+    <Batch5Panel variant="character" />
+
     <!-- 入口按「道途 / 缘法 / 记录」分节,每张卡带一枚题头图标 -->
     <section>
       <SectionTitle title="道途" />
@@ -341,6 +343,7 @@
   import { STAT_KEYS, STAT_NAMES, signedPercent, statCaveat } from '@/data/statNames'
   import { powerBreakdownRows, powerExplainText } from '@/ui/powerText'
   import SectionTitle from '@/components/common/SectionTitle.vue'
+  import Batch5Panel from '@/components/common/Batch5Panel.vue'
   import GameIcon from '@/components/common/GameIcon.vue'
   import BaseModal from '@/components/common/BaseModal.vue'
   import { useBondOverview } from '@/composables/useBondOverview'

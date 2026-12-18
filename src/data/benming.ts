@@ -72,7 +72,7 @@ export function swordArrayMods(count: number): StatMods {
 export interface BenmingLinkOpts {
   /** 已装备武器为苍篁听潮剑(青云遗篇):剑阵额外加成 */
   qingyunSword?: boolean
-  /** 主修功法为苍篁云剑诀:剑阵额外加成,与听潮剑可叠加 */
+  /** 主修功法为苍篁剑诀:剑阵额外加成,与听潮剑可叠加 */
   canghuangGongfa?: boolean
 }
 
@@ -108,7 +108,7 @@ export function benmingMods(
     const key = k as keyof StatMods
     out[key] = (out[key] ?? 0) + (array[key] ?? 0)
   }
-  // 苍篁联动(二创第四批):听潮剑在手 / 主修苍篁云剑诀,剑阵各再盛一分;未成阵不生效
+  // 苍篁联动(二创第四批):听潮剑在手 / 主修苍篁剑诀,剑阵各再盛一分;未成阵不生效
   if (arrayCount > 0) {
     const links = (link.qingyunSword ? 1 : 0) + (link.canghuangGongfa ? 1 : 0)
     for (let i = 0; i < links; i += 1) {

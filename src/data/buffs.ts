@@ -40,6 +40,15 @@ export const BUFFS: BuffDef[] = [
     { cultivationSpeed: -0.3, breakthroughRate: -0.1 },
     'ghost'
   ),
+  // ---- 二创第五批突破丹:小进阶与大关天劫双入(与凝神/破境「丹力不入大关」分工) ----
+  b('buff_ningji', '凝基', 'pill', 900, '道基凝定,小进阶成功率提升 6%;大关天劫抗性提升 8%', { breakthroughRate: 0.06, tribulationResist: 0.08 }, 'mountain'),
+  b('buff_baodan', '抱丹', 'pill', 900, '金丹抱守,小进阶成功率提升 9%;突破失败少散修为 25%', { breakthroughRate: 0.09, breakRefund: 0.25 }, 'moon'),
+  b('buff_yingyuan', '婴元', 'pill', 900, '婴元护持,小进阶成功率提升 12%;大关天劫抗性提升 12%', { breakthroughRate: 0.12, tribulationResist: 0.12 }, 'sparkles'),
+  b('buff_shenhua', '神化', 'pill', 900, '神念化形,小进阶成功率提升 16%;大关天劫抗性提升 16%;失败少散修为 30%', {
+    breakthroughRate: 0.16,
+    tribulationResist: 0.16,
+    breakRefund: 0.3
+  }, 'sun'),
   b('buff_pofu', '破釜沉舟', 'pill', 900, '生命低于三成时伤害提升 30%,受伤降低 15%', { lowHpDamage: 0.3, lowHpReduction: 0.15 }, 'flame'),
   b('buff_gangdun', '罡气盾', 'pill', 900, '开战护盾提升 15%,持盾时伤害提升 12%', { shieldOnStart: 0.15, shieldPower: 0.12 }, 'shield'),
   // ---- 悟道顿悟(数值与 earlyGame.ts 文案对齐) ----

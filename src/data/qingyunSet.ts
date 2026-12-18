@@ -117,8 +117,8 @@ export const QINGYUN_TEMPLATES: EquipmentTemplate[] = [
     slot: 'talisman',
     icon: 'scroll',
     base: { maxHp: 40, attack: 6 },
-    // 限次符宝:真限次机制留待灵符线,本批作常驻灵符,不假装会燃尽
-    desc: '限次符宝:断流火纹封于符面,未燃时佩之增威',
+    // 常驻符宝:混沌套装件不做限次(限次会与套装计数/兑换价冲突);真限次在第五批灵符消耗品线
+    desc: '常驻符宝:断流火纹封于符面,佩之增威',
     fixedMods: { damageBonus: 0.16, critDamage: 0.25 }
   })
 ]

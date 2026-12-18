@@ -1,5 +1,5 @@
 /**
- * 丹药库 —— 76 味(二创新增苦修四味,药力内插同族同线曲线)。
+ * 丹药库 —— 80 味(二创新增苦修四味,药力内插同族同线曲线)。
  *
  * 定价法则(spec 钉:core/pillValue.spec.ts,新丹须逐条过):
  * - A 掉落上限:掉落品药力 ≤ 同族、规格不低于它的最近可炼对照 × 0.6。
@@ -207,6 +207,33 @@ export const PILLS: PillDef[] = [
     buffId: 'buff_pofu',
     recipe: { herb: 28, stoneBase: 50 },
     alchemyLevel: 4
+  }),
+  // ---- 二创第五批突破丹线:四境段各一味,皆可炼;状态族,不折时间(法则 B 不入排序),
+  // 每味独占一个 buff(法则 C),无固定点数(法则 D),灵气不满额(法则 F 不触发)。
+  // 凝基/婴元/神化带天劫抗性,丹力真入大关;抱丹/神化带失败保底(breakRefund)。
+  p('p_ningjidan', '凝基丹', 'fine', 0, '筑道基前服之,小进阶更稳,大关天劫亦有护持', {
+    kind: 'buff',
+    buffId: 'buff_ningji',
+    recipe: { herb: 12, stoneBase: 22 },
+    alchemyLevel: 2
+  }),
+  p('p_baodanwan', '抱丹丸', 'excellent', 1, '结丹前后抱守金丹,败亦少散修为', {
+    kind: 'buff',
+    buffId: 'buff_baodan',
+    recipe: { herb: 20, stoneBase: 40 },
+    alchemyLevel: 3
+  }),
+  p('p_yingyuanlu', '婴元露', 'spirit', 2, '元婴前后服之,婴元护持,渡劫多一分把握', {
+    kind: 'buff',
+    buffId: 'buff_yingyuan',
+    recipe: { herb: 34, stoneBase: 70 },
+    alchemyLevel: 5
+  }, 'droplets'),
+  p('p_shenhuadan', '神化丹', 'profound', 3, '化神前后服之,神念化形,大关小进阶俱有助力', {
+    kind: 'buff',
+    buffId: 'buff_shenhua',
+    recipe: { herb: 52, stoneBase: 110 },
+    alchemyLevel: 6
   }),
   // ---- 仅掉落 / 事件 ----
   /** 妖血丹:照法则 D 准入 0,照法则 A 定在聚气丹的六成 */

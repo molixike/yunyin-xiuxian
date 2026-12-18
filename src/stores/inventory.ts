@@ -42,6 +42,7 @@ import { pillDef } from '@/data/pills'
 import { CHAOS_RANK, QUALITIES } from '@/data/qualities'
 import { affixDef } from '@/data/affixes'
 import { asArray, asBoundedGNum, asFiniteNumber, asNumberRecord, asRecord, asStringArray, truncateCodePoints } from '@/utils/saveShape'
+import { PUPPET_COUNT_HARD_CAP, PUPPET_MAX_GRADE, talismanDef } from '@/data/batch5'
 
 export const useInventoryStore = defineStore(
   'inventory',
@@ -69,10 +70,14 @@ export const useInventoryStore = defineStore(
      */
     const artifactQualityRank = ref<Record<string, number>>({})
     /**
-     * 主修功法镜像(苍篁云剑诀剑阵联动判据):由 cultivation 在 learn/equipMain/sanitize
+     * 主修功法镜像(苍篁剑诀剑阵联动判据):由 cultivation 在 learn/equipMain/sanitize
      * 同步,免 inventory 与 cultivation 成环(同 benmingMajor 的路数)。老档无此字段走 null。
      */
     const mainGongfaMirror = ref<string | null>(null)
+    /** 傀儡编队(二创第五批):数量 + 阶位(0~3);老档无此字段走默认空编队,轮回散去 */
+    const puppets = ref<{ count: number; grade: number }>({ count: 0, grade: 0 })
+    /** 灵符库存(二创第五批):id → 张数,仿丹匣记录式;老档走默认空,轮回散去 */
+    const talismans = ref<Record<string, number>>({})
 
     /**
      * 存档修复:行囊/丹药/法宝坏形会让装备合计与图鉴渲染期抛错。
@@ -275,6 +280,18 @@ export const useInventoryStore = defineStore(
         typeof mainGongfaMirror.value === 'string' && gongfaDef(mainGongfaMirror.value)?.type === 'main'
           ? mainGongfaMirror.value
           : null
+      // 傀儡:数量夹硬顶,阶位夹 0~3,坏值归零
+      const rawPuppets = puppets.value as { count?: unknown; grade?: unknown } | null
+      puppets.value = {
+        count: Math.floor(asFiniteNumber(rawPuppets?.count, 0, 0, PUPPET_COUNT_HARD_CAP)),
+        grade: Math.floor(asFiniteNumber(rawPuppets?.grade, 0, 0, PUPPET_MAX_GRADE))
+      }
+      // 灵符:只留认得且数量 > 0 的,上界同丹匣
+      talismans.value = Object.fromEntries(
+        Object.entries(asNumberRecord(talismans.value, 0))
+          .map(([id, n]): [string, number] => [id, Math.min(EQUIP_COUNTER_MAX, Math.floor(n))])
+          .filter(([id, n]) => !!talismanDef(id) && n > 0)
+      )
     }
 
     const equippedUids = computed(() => new Set(Object.values(equipped.value).filter(Boolean) as string[]))
@@ -550,6 +567,45 @@ export const useInventoryStore = defineStore(
       artifactQualityRank.value = { ...artifactQualityRank.value, [defId]: eff }
     }
 
+    /** 傀儡入队一具;达上限返回 false(上限由功法联动算出,调用方传入) */
+    function addPuppet(cap: number): boolean {
+      if (!Number.isFinite(cap) || puppets.value.count >= Math.min(PUPPET_COUNT_HARD_CAP, Math.floor(cap))) return false
+      puppets.value = { ...puppets.value, count: puppets.value.count + 1 }
+      return true
+    }
+
+    /** 傀儡编队升一阶;无傀儡或满阶返回 false */
+    function gradeUpPuppets(): boolean {
+      if (puppets.value.count <= 0 || puppets.value.grade >= PUPPET_MAX_GRADE) return false
+      puppets.value = { ...puppets.value, grade: puppets.value.grade + 1 }
+      return true
+    }
+
+    function addTalisman(id: string, n: number): void {
+      if (!talismanDef(id) || !Number.isFinite(n) || n <= 0) return
+      const amount = Math.floor(n)
+      if (amount <= 0) return
+      talismans.value = { ...talismans.value, [id]: (talismans.value[id] ?? 0) + amount }
+    }
+
+    function spendTalisman(id: string, n = 1): boolean {
+      if (!Number.isFinite(n) || n < 0) return false
+      const amount = Math.floor(n)
+      const have = talismans.value[id] ?? 0
+      if (have < amount) return false
+      const next = { ...talismans.value }
+      if (have - amount <= 0) delete next[id]
+      else next[id] = have - amount
+      talismans.value = next
+      return true
+    }
+
+    /** 轮回散去傀儡与灵符(见 core/reincarnation) */
+    function clearBatch5(): void {
+      puppets.value = { count: 0, grade: 0 }
+      talismans.value = {}
+    }
+
     /** 轮回清除本命与升品覆盖(法宝本身亦清,见 core/reincarnation) */
     function clearBenming(): void {
       benmingId.value = null
@@ -599,6 +655,13 @@ export const useInventoryStore = defineStore(
       gradeUpBenming,
       promoteBenming,
       clearBenming,
+      puppets,
+      talismans,
+      addPuppet,
+      gradeUpPuppets,
+      addTalisman,
+      spendTalisman,
+      clearBatch5,
       sanitize
     }
   },

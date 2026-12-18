@@ -9,6 +9,7 @@ import { modOf } from './statsCalc'
 import { detectBuild } from './buildDetect'
 import { stackedMods, swordPurity, SWORD_LAYER_MODS } from './daoDepth'
 import { hasActiveSet, ASTRAL_SET_SHIELD, ACCESSORY_SET_LIFESTEAL } from './equipSet'
+import { avatarStrikeMult, puppetStrikeMult } from '@/data/batch5'
 
 /**
  * 构建玩家战斗快照。
@@ -62,6 +63,25 @@ export function buildPlayerSnap(celestial = false): CombatantSnap {
     artifacts,
     comboArt,
     // 铁壁共鸣(同套 2 件):首次致命伤保命
-    ironwallBrace: hasActiveSet(inventory.equippedItems, 'ironwall')
+    ironwallBrace: hasActiveSet(inventory.equippedItems, 'ironwall'),
+    // 助战(二创第五批):身外化身每 3 回合、傀儡编队每 2 回合额外出手
+    allies: [
+      ...(player.avatar && player.avatar.level > 0
+        ? [{ name: '身外化身', mult: avatarStrikeMult(player.avatar.level), interval: 3 }]
+        : []),
+      ...(inventory.puppets.count > 0
+        ? [
+            {
+              name: `傀儡编队×${inventory.puppets.count}`,
+              mult: puppetStrikeMult(inventory.puppets.count, inventory.puppets.grade),
+              interval: 2
+            }
+          ]
+        : [])
+    ],
+    // 随身灵符:有库存的每种带一张进战斗,触发后由真战斗入口扣库存
+    talismans: Object.entries(inventory.talismans)
+      .filter(([, n]) => n > 0)
+      .map(([id]) => id)
   }
 }

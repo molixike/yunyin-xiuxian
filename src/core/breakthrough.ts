@@ -37,6 +37,8 @@ import type { BreakthroughView } from '@/stores/ui'
 import type { StatMods } from '@/types'
 import { playSfx } from './audio'
 import { gameNow } from './enginePause'
+import { buffDef } from '@/data/buffs'
+import { gn, mulN } from '@/utils/gnum'
 import { breakthroughPrepState, consumeBreakthroughPrep, type BreakthroughPrepView } from './earlyGameService'
 
 /** 进阶成功率的一个构成项(展示用) */
@@ -66,7 +68,7 @@ const TRIB_SAMPLE = 4000
 
 /**
  * 按玩家词条推演渡劫成功率:审计口径,只服务平衡审计与回归测试,不进 UI。
- * 不传 kind 时取五种劫型的平均。数学主干与 runTribulation 共用 tribulationDecision 的度量函数。
+ * 不传 kind 时取六种劫型的平均。数学主干与 runTribulation 共用 tribulationDecision 的度量函数。
  */
 export function tribulationSuccessRate(
   targetMajor: number,
@@ -111,15 +113,24 @@ export function breakthroughInfo(at: number = gameNow()): BreakthroughInfo {
   const prep = breakthroughPrepState(at)
   // 4 项操作数先各自成行再合出 rate,供界面列明细
   const baseRate = breakthroughBaseRate(player.major, player.sub)
-  const rateMod = modOf(mods, 'breakthroughRate')
+  // 突破丹(二创第五批四味)单列一行:从词条加成里拆出其 buff 贡献,余下仍归词条
+  const cultivation = useCultivationStore()
+  const pillRate = cultivation.buffs.reduce((sum, b) => {
+    const def = buffDef(b.defId)
+    return def && ['buff_ningji', 'buff_baodan', 'buff_yingyuan', 'buff_shenhua'].includes(def.id)
+      ? sum + (def.mods.breakthroughRate ?? 0)
+      : sum
+  }, 0)
+  const rateMod = modOf(mods, 'breakthroughRate') - pillRate
   const luckPart = modOf(mods, 'luck') * 0.05
   // 大关成败走 runTribulation,不吃准备加成;须与消费端(仅无劫分支)同口径
   const prepBonus = !needTribulation && prep.ready ? prep.bonus : 0
   const rateParts: RatePart[] = [{ label: '基础', value: baseRate }]
   if (rateMod !== 0) rateParts.push({ label: '词条加成', value: rateMod })
+  if (pillRate !== 0) rateParts.push({ label: '突破丹', value: pillRate })
   if (luckPart !== 0) rateParts.push({ label: '气运 ×5%', value: luckPart })
   if (prepBonus !== 0) rateParts.push({ label: prep.kind === 'meditate' ? '静坐调息' : '聚气丹', value: prepBonus })
-  const rawRate = baseRate + rateMod + luckPart + prepBonus
+  const rawRate = baseRate + rateMod + pillRate + luckPart + prepBonus
   const rate = clampRate(rawRate)
   // 越过上下限的差额单列一行:各行相加正好是展示率
   if (Math.abs(rate - rawRate) > 1e-9) rateParts.push({ label: rate < rawRate ? '封顶' : '保底', value: rate - rawRate })
@@ -213,6 +224,13 @@ export function attemptBreakthrough(): BreakthroughView | null {
   let view: BreakthroughView
   if (success) {
     player.advanceRealm()
+    // 雷劫淬体(二创第五批):渡大关成功,劫雷余威淬体,得等效五分钟主修修为;失败代价照旧(散修为+重伤)
+    let temperLine = ''
+    if (info.needTribulation) {
+      player.gainExp(mulN(gn(player.cultPerSec), 300))
+      temperLine = '渡劫成功,雷劫淬体修为精进。'
+      tribulationLog = [...tribulationLog, temperLine]
+    }
     cultivation.clearNegativeBuffs()
     track('breakthroughs')
     trackRealm()

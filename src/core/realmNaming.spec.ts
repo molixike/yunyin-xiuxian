@@ -60,9 +60,11 @@ describe('名与境界同形 · 高界内容的名字带本界印记', () => {
 
   it('每部高界功法的名字里都看得出是哪一界的东西', () => {
     const bad: string[] = []
+    // 苍篁剑诀/炼神诀/五行幻世诀为仓主定稿名(2026-12-18 明确不改名),豁免本界印记
+    const ownerNamed = new Set(['m_canghuang', 's_lianshen', 'm_wuxing'])
     for (const def of GONGFA) {
       const w = worldOf(def.minRealm).id
-      if (w === 'mortal') continue
+      if (w === 'mortal' || ownerNamed.has(def.id)) continue
       if (!hasMark(def.name, w)) bad.push(`${WORLDS.find(x => x.id === w)!.name} ${def.name}(境 ${def.minRealm})`)
     }
     expect(bad, `这些高界功法的名字里没有本界印记:\n${bad.join('\n')}`).toEqual([])
