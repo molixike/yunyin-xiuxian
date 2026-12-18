@@ -219,6 +219,7 @@ describe('轮回审计 · 继承清单最小完备', () => {
     'avatar',
     'puppets',
     'garden',
+    'batch6',
     'talismans'
   ]
 
@@ -398,7 +399,7 @@ describe('轮回审计 · 跨店持久化分片最小完备', () => {
       // learned 半留(carryGongfa 归零回一层);主/副/悟道分支属「记得门类」,保留
       learned: 'reset', buffs: 'reset', mainGongfa: 'keep', subGongfa: 'keep', gongfaBranch: 'keep'
     },
-    dongfu: { levels: 'reset', frac: 'reset', veinMain: 'reset', veinPoints: 'reset', formation: 'reset', garden: 'reset' },
+    dongfu: { levels: 'reset', frac: 'reset', veinMain: 'reset', veinPoints: 'reset', formation: 'reset', garden: 'reset', batch6: 'reset' },
     adventure: {
       // rerollMortalWorld 换界即清 mortalCleared
       mortalWorld: 'reset', mortalCleared: 'reset', unlocked: 'reset', cleared: 'reset',

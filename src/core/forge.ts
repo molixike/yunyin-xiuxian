@@ -43,6 +43,18 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useLoreStore } from '@/stores/lore'
 import { useDongfuStore } from '@/stores/dongfu'
 import { useUiStore } from '@/stores/ui'
+import {
+  SECT_TASK_COOLDOWN_MS, SECT_CONTEST_COOLDOWN_MS, SECT_EXCHANGE, sectDef, sectRank,
+  AUCTION_COOLDOWN_MS, auctionLotsOf, npcBidMult,
+  LONGEVITY_PILL_YEARS, LONGEVITY_PILL_MAX, lifespanWarn,
+  SEA_ZONES, SEA_COOLDOWN_MS, seaWinRate, DEMON_CORE_RECIPES,
+  PORTAL_REPAIR_COST, portalRewardAmt,
+  WORM_MAX, WORM_FEED_HERB, wormKingOf,
+  BLOOD_FORMS, BLOOD_FORM_NEED, bloodFormDef,
+  CAVE_UPGRADES, CAVE_MAX_LV,
+  FACTION_MIN_MAJOR, FACTION_MAX_LV, factionDiscipleCap, factionIncomeAmt,
+  type Batch6State
+} from '@/data/batch6'
 import { herbGradeOfMajor, HERB_GRADE_SHORT, type HerbGrade } from '@/data/herbGrades'
 import {
   AVATAR_MIN_MAJOR,
@@ -922,4 +934,403 @@ export function tickBatch5(dtSec: number): void {
       g.grade > 0 ? { ...g, growthSec: Math.min(GARDEN_GROW_SEC, g.growthSec + dtSec * speed) } : g
     )
   }
+}
+
+// ===== 第六批服务:宗门/拍卖/寿元/猎妖/传送阵/虫群/血脉/洞府扩建/势力 =====
+function state(): Batch6State {
+  return useDongfuStore().batch6
+}
+function set(patch: Partial<Batch6State>): void {
+  const dongfu = useDongfuStore()
+  dongfu.batch6 = { ...dongfu.batch6, ...patch }
+}
+function tierStone(amt: number) {
+  return stoneByTier(maxTierForMajor(usePlayerStore().major), amt)
+}
+function toast(msg: string, kind: 'success' | 'warn' | 'info' = 'success'): void {
+  useUiStore().toast(msg, kind)
+}
+
+// ============ 宗门 ============
+
+export function joinSect(id: string): boolean {
+  const def = sectDef(id)
+  const player = usePlayerStore()
+  if (!def || state().sectId) return false
+  if (player.major < def.minMajor) {
+    toast('境界未至', 'warn')
+    return false
+  }
+  set({ sectId: id })
+  toast(`入门${def.name}`)
+  return true
+}
+
+
+/** 师门任务:耗灵草/玄铁交付,得贡献;与师尊沈孤鸿所在宗门文案接通 */
+export function doSectTask(now = Date.now()): boolean {
+  const s = state()
+  if (!s.sectId) return false
+  if (now < s.sectTaskReadyAt) {
+    toast('师门任务冷却中', 'warn')
+    return false
+  }
+  const resources = useResourcesStore()
+  const grade = herbGradeOfMajor(usePlayerStore().major)
+  if (!resources.spendHerb(grade, 10) && !resources.spendSmall('ore', 10)) {
+    toast('灵草/玄铁不足', 'warn')
+    return false
+  }
+  const gain = 15 + sectRank(s.sectTasksDone) * 5
+  set({
+    contribution: s.contribution + gain,
+    sectTasksDone: s.sectTasksDone + 1,
+    sectTaskReadyAt: now + SECT_TASK_COOLDOWN_MS
+  })
+  toast(`师门任务毕 · 贡献 +${gain}`)
+  return true
+}
+
+export function sectExchange(id: string): boolean {
+  const item = SECT_EXCHANGE.find(x => x.id === id)
+  const s = state()
+  if (!item || !s.sectId) return false
+  if (s.contribution < item.cost) {
+    toast(`贡献尚差 ${item.cost - s.contribution}`, 'warn')
+    return false
+  }
+  const resources = useResourcesStore()
+  if (item.kind === 'herb') resources.addHerb(herbGradeOfMajor(usePlayerStore().major), item.amount)
+  else if (item.kind === 'pill') useInventoryStore().addPill('p_ningyuan', item.amount)
+  else resources.addSmall(item.kind, item.amount)
+  set({ contribution: s.contribution - item.cost })
+  toast(`兑换${item.name}`)
+  return true
+}
+
+/** 宗门大比:周期活动,胜率随位阶与境界,胜得贡献与灵石 */
+export function sectContest(now = Date.now(), roll = Math.random()): boolean {
+  const s = state()
+  if (!s.sectId) return false
+  if (now < s.sectContestAt + SECT_CONTEST_COOLDOWN_MS && s.sectContestAt > 0) {
+    toast('大比未至', 'warn')
+    return false
+  }
+  const winRate = Math.min(0.9, 0.45 + sectRank(s.sectTasksDone) * 0.1 + usePlayerStore().major * 0.02)
+  const win = roll < winRate
+  set({
+    sectContestAt: now,
+    sectContestWins: s.sectContestWins + (win ? 1 : 0),
+    contribution: s.contribution + (win ? 80 : 15)
+  })
+  if (win) useResourcesStore().addStone(tierStone(120))
+  toast(win ? '大比夺魁 · 贡献 +80' : '大比惜败 · 贡献 +15', win ? 'success' : 'info')
+  return win
+}
+
+// ============ 拍卖会 ============
+
+export function auctionReady(now = Date.now()): boolean {
+  return now >= state().auctionAt + AUCTION_COOLDOWN_MS || state().auctionAt === 0
+}
+
+/** 出价倍率档位:1.2 / 1.8 / 2.5 / 3.2 倍起拍;高过 NPC 最高出价才拍下,低则流拍不扣费 */
+export const BID_MULTS = [1.2, 1.8, 2.5, 3.2] as const
+
+export function bidAuction(lotIdx: number, bidMult: number, now = Date.now()): boolean {
+  const s = state()
+  const lot = auctionLotsOf(s.auctionRound)[lotIdx]
+  if (!lot) return false
+  if (s.auctionBought.includes(lotIdx)) {
+    toast('已拍下', 'warn')
+    return false
+  }
+  const price = mulN(tierStone(lot.baseAmt), bidMult)
+  const resources = useResourcesStore()
+  if (!resources.hasStone(price)) {
+    toast('灵石不足', 'warn')
+    return false
+  }
+  if (bidMult <= npcBidMult(s.auctionRound, lotIdx)) {
+    toast('被他人加价压过', 'info')
+    return false
+  }
+  resources.spendStone(price)
+  const r = lot.reward
+  if (r.kind === 'herb') resources.addHerb(herbGradeOfMajor(usePlayerStore().major), r.amount)
+  else if (r.kind === 'pill') useInventoryStore().addPill(r.pillId!, r.amount)
+  else if (r.kind === 'essence') {
+    const form = BLOOD_FORMS[s.auctionRound % BLOOD_FORMS.length]!
+    set({ bloodEssence: { ...s.bloodEssence, [form.id]: (s.bloodEssence[form.id] ?? 0) + r.amount } })
+  } else resources.addSmall(r.kind, r.amount)
+  const bought = [...state().auctionBought, lotIdx]
+  // 高价拍下稀有物易被盯上:被追杀层数 +1(苟道联动,传送/改头换面可消)
+  const hunted = bidMult >= 2.5 ? Math.min(9, state().hunted + 1) : state().hunted
+  set({ auctionBought: bought, hunted })
+  toast(`拍下${lot.name} · 灵石 ${formatGN(price)}`)
+  void now
+  return true
+}
+
+/** 下一场拍卖(冷却后刷新拍品轮换) */
+export function nextAuction(now = Date.now()): boolean {
+  if (!auctionReady(now)) {
+    toast('拍卖未开场', 'warn')
+    return false
+  }
+  set({ auctionRound: state().auctionRound + 1, auctionBought: [], auctionAt: now })
+  toast('拍卖开场')
+  return true
+}
+
+// ============ 寿元 ============
+
+/** 延寿丹:耗灵草与灵石炼服,+20 载,封顶 10 枚;寿元将尽只提示不惩罚 */
+export function takeLongevityPill(): boolean {
+  const s = state()
+  if (s.longevityPills >= LONGEVITY_PILL_MAX) {
+    toast('延寿已至上限', 'warn')
+    return false
+  }
+  const resources = useResourcesStore()
+  const grade = herbGradeOfMajor(usePlayerStore().major)
+  const price = tierStone(80)
+  if (!resources.hasHerb(grade, 20) || !resources.hasStone(price)) {
+    toast('灵草/灵石不足', 'warn')
+    return false
+  }
+  resources.spendHerb(grade, 20)
+  resources.spendStone(price)
+  const player = usePlayerStore()
+  player.lifespanBonusYears += LONGEVITY_PILL_YEARS
+  set({ longevityPills: s.longevityPills + 1 })
+  toast(`延寿 ${LONGEVITY_PILL_YEARS} 载`)
+  return true
+}
+
+export function lifespanStatus(): { age: number; max: number; warn: boolean } {
+  const player = usePlayerStore()
+  return { age: Math.floor(player.age), max: player.lifespanMax, warn: lifespanWarn(player.age, player.lifespanMax) }
+}
+
+// ============ 海域猎妖 ============
+
+export function seaHunt(zoneId: string, now = Date.now(), roll = Math.random()): boolean {
+  const zone = SEA_ZONES.find(z => z.id === zoneId)
+  const s = state()
+  const player = usePlayerStore()
+  if (!zone) return false
+  if (player.major < zone.minMajor) {
+    toast('境界未至', 'warn')
+    return false
+  }
+  if (now < s.seaReadyAt) {
+    toast('猎妖冷却中', 'warn')
+    return false
+  }
+  const win = roll < seaWinRate(zone, player.major)
+  set({
+    seaReadyAt: now + SEA_COOLDOWN_MS,
+    seaWins: s.seaWins + (win ? 1 : 0),
+    demonCores: s.demonCores + (win ? zone.cores : 0)
+  })
+  if (win) {
+    useResourcesStore().addStone(tierStone(30 * zone.cores))
+    toast(`猎妖得胜 · 妖丹 +${zone.cores}`)
+  } else toast('海妖遁走', 'info')
+  return win
+}
+
+export function demonCoreCraft(recipeId: string): boolean {
+  const recipe = DEMON_CORE_RECIPES.find(r => r.id === recipeId)
+  const s = state()
+  if (!recipe) return false
+  if (s.demonCores < recipe.cores) {
+    toast(`妖丹尚差 ${recipe.cores - s.demonCores}`, 'warn')
+    return false
+  }
+  set({ demonCores: s.demonCores - recipe.cores })
+  useInventoryStore().addPill(recipe.pillId, recipe.amount)
+  toast(recipe.name)
+  return true
+}
+
+// ============ 古传送阵 ============
+
+export function repairPortal(): boolean {
+  const s = state()
+  if (s.portalStage >= 3) {
+    toast('古阵已全开', 'warn')
+    return false
+  }
+  const cost = PORTAL_REPAIR_COST[s.portalStage]!
+  const resources = useResourcesStore()
+  if (!resources.hasSmall('ore', cost.ore) || !resources.hasSmall('dust', cost.dust)) {
+    toast('玄铁/器灵尘不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendSmall('dust', cost.dust)
+  set({ portalStage: s.portalStage + 1 })
+  toast('传送阵修复一阶')
+  return true
+}
+
+/** 传送:跨界寻宝得灵石,消解全部被追杀层数(跑路) */
+export function usePortal(): boolean {
+  const s = state()
+  if (s.portalStage <= 0) {
+    toast('传送阵未修复', 'warn')
+    return false
+  }
+  useResourcesStore().addStone(tierStone(portalRewardAmt(s.portalStage)))
+  set({ portalUses: s.portalUses + 1, hunted: 0 })
+  toast('传送遁走 · 追兵甩脱')
+  return true
+}
+
+// ============ 虫群培养 ============
+
+export function feedWorms(): boolean {
+  const s = state()
+  const resources = useResourcesStore()
+  const grade = herbGradeOfMajor(usePlayerStore().major)
+  if (!resources.spendHerb(grade, WORM_FEED_HERB)) {
+    toast('灵草不足', 'warn')
+    return false
+  }
+  const feed = s.wormFeed + 1
+  set({
+    wormFeed: feed,
+    wormCount: Math.min(WORM_MAX, s.wormCount + 2),
+    wormKing: wormKingOf(feed)
+  })
+  toast(`虫群 ${Math.min(WORM_MAX, s.wormCount + 2)} 只`)
+  return true
+}
+
+// ============ 真灵血脉 ============
+
+/** 精血获取:海域猎妖胜场兑换 / 拍卖;此处为妖丹换精血 */
+export function exchangeEssence(formId: string): boolean {
+  const form = bloodFormDef(formId)
+  const s = state()
+  if (!form) return false
+  if (s.demonCores < 3) {
+    toast(`妖丹尚差 ${3 - s.demonCores}`, 'warn')
+    return false
+  }
+  set({
+    demonCores: s.demonCores - 3,
+    bloodEssence: { ...s.bloodEssence, [formId]: (s.bloodEssence[formId] ?? 0) + 1 }
+  })
+  toast(`${form.name}精血 +1`)
+  return true
+}
+
+export function activateBloodForm(formId: string | null): boolean {
+  const s = state()
+  if (formId === null) {
+    set({ bloodForm: null })
+    return true
+  }
+  if (!bloodFormDef(formId) || (s.bloodEssence[formId] ?? 0) < BLOOD_FORM_NEED) {
+    toast(`精血未足 ${BLOOD_FORM_NEED} 滴`, 'warn')
+    return false
+  }
+  set({ bloodForm: formId })
+  toast(`惊蛰变 · ${bloodFormDef(formId)!.name}`)
+  return true
+}
+
+// ============ 洞府扩建 ============
+
+export function caveUpgradeCost(lv: number): { ore: number; stoneAmt: number } {
+  return { ore: 30 * (lv + 1), stoneAmt: 50 * (lv + 1) }
+}
+
+export function upgradeCave(id: (typeof CAVE_UPGRADES)[number]['id']): boolean {
+  const s = state()
+  const lv = s.cave[id]
+  if (lv >= CAVE_MAX_LV) {
+    toast('已满级', 'warn')
+    return false
+  }
+  const cost = caveUpgradeCost(lv)
+  const resources = useResourcesStore()
+  const price = tierStone(cost.stoneAmt)
+  if (!resources.hasSmall('ore', cost.ore) || !resources.hasStone(price)) {
+    toast('玄铁/灵石不足', 'warn')
+    return false
+  }
+  resources.spendSmall('ore', cost.ore)
+  resources.spendStone(price)
+  set({ cave: { ...s.cave, [id]: lv + 1 } })
+  toast('洞府扩建一阶')
+  return true
+}
+
+// ============ 开宗立派 ============
+
+export function foundFaction(): boolean {
+  const s = state()
+  if (s.factionLv > 0) return false
+  if (usePlayerStore().major < FACTION_MIN_MAJOR) {
+    toast('需化神境', 'warn')
+    return false
+  }
+  const price = tierStone(500)
+  const resources = useResourcesStore()
+  if (!resources.spendStone(price)) {
+    toast('灵石不足', 'warn')
+    return false
+  }
+  set({ factionLv: 1, factionClaimAt: Date.now() })
+  toast('山门草创')
+  return true
+}
+
+export function recruitDisciple(): boolean {
+  const s = state()
+  if (s.factionLv <= 0) return false
+  if (s.factionDisciples >= factionDiscipleCap(s.factionLv)) {
+    toast('弟子已满', 'warn')
+    return false
+  }
+  const price = tierStone(60)
+  if (!useResourcesStore().spendStone(price)) {
+    toast('灵石不足', 'warn')
+    return false
+  }
+  set({ factionDisciples: s.factionDisciples + 1 })
+  toast(`弟子 ${s.factionDisciples + 1} 人`)
+  return true
+}
+
+export function upgradeFaction(): boolean {
+  const s = state()
+  if (s.factionLv <= 0 || s.factionLv >= FACTION_MAX_LV) return false
+  const price = tierStone(400 * s.factionLv)
+  if (!useResourcesStore().spendStone(price)) {
+    toast('灵石不足', 'warn')
+    return false
+  }
+  set({ factionLv: s.factionLv + 1 })
+  toast('势力壮大')
+  return true
+}
+
+/** 领取弟子供奉:按小时结算,封顶 24 小时(与离线口径一致) */
+export function claimFactionIncome(now = Date.now()): boolean {
+  const s = state()
+  if (s.factionLv <= 0) return false
+  const hours = Math.min(24, Math.floor((now - s.factionClaimAt) / 3600000))
+  if (hours <= 0) {
+    toast('供奉未至', 'info')
+    return false
+  }
+  useResourcesStore().addStone(tierStone(factionIncomeAmt(s.factionLv, s.factionDisciples) * hours))
+  set({ factionClaimAt: now })
+  toast(`弟子供奉 ${hours} 时辰`)
+  return true
 }

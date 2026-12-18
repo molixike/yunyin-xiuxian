@@ -18,6 +18,8 @@
 
       <SecretRealmCard />
 
+      <Batch6Panel variant="adventure" />
+
       <SectionTitle title="历练" />
       <p class="text-[10px] leading-relaxed text-violet-ink">
         今日星象:{{ mansionName }} · 利<span class="text-gold-ink">{{ favoredWorldName }}</span> · 历练际遇
@@ -131,6 +133,7 @@
   import { regionDef } from '@/data/regions'
   import { WORLDS } from '@/data/realms'
   import SectionTitle from '@/components/common/SectionTitle.vue'
+  import Batch6Panel from '@/components/common/Batch6Panel.vue'
   import SecretRealmCard from '@/components/adventure/SecretRealmCard.vue'
   import RegionCard from '@/components/adventure/RegionCard.vue'
   import ExploreModeDialog from '@/components/adventure/ExploreModeDialog.vue'

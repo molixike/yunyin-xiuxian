@@ -121,6 +121,7 @@
     </section>
 
     <Batch5Panel variant="character" />
+    <Batch6Panel variant="character" />
 
     <!-- 入口按「道途 / 缘法 / 记录」分节,每张卡带一枚题头图标 -->
     <section>
@@ -344,6 +345,7 @@
   import { powerBreakdownRows, powerExplainText } from '@/ui/powerText'
   import SectionTitle from '@/components/common/SectionTitle.vue'
   import Batch5Panel from '@/components/common/Batch5Panel.vue'
+  import Batch6Panel from '@/components/common/Batch6Panel.vue'
   import GameIcon from '@/components/common/GameIcon.vue'
   import BaseModal from '@/components/common/BaseModal.vue'
   import { useBondOverview } from '@/composables/useBondOverview'

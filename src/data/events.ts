@@ -1,6 +1,7 @@
-/** 随机事件库 —— 97 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
+/** 随机事件库 —— 103 个随机事件(含 21 个奇缘阶段) + 11 条机缘,数据驱动,按区域标签匹配 */
 import type { EventChoice, EventDef, EventEffect, EventOutcome } from '@/types'
 import { CHAIN_EVENTS } from './chains'
+import { GOUDAO_EVENTS } from './batch6Events'
 
 function o(weight: number, text: string, ...effects: EventEffect[]): EventOutcome {
   return { weight, text, effects: effects.length ? effects : [{ type: 'nothing' }] }
@@ -26,6 +27,7 @@ const leave = (text = '你摇了摇头,转身离去。') => c('离开', [o(1, te
 export const EVENTS: EventDef[] = [
   // 奇缘阶段事件带 chain 标签,只经 pickChainStageEvent 出现
   ...CHAIN_EVENTS,
+  ...GOUDAO_EVENTS,
   ev(
     'ev_jade_slip',
     '古老玉简',

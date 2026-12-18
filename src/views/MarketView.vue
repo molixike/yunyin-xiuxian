@@ -20,11 +20,14 @@
     <MarketSellSection v-else-if="tab === 'sell'" />
 
     <BountyBoardSection v-else />
+
+    <Batch6Panel variant="market" />
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
+  import Batch6Panel from '@/components/common/Batch6Panel.vue'
   import { useRoute } from 'vue-router'
   import { useBountyStore } from '@/stores/bounty'
   import { formatCountdown, formatGN } from '@/utils/format'

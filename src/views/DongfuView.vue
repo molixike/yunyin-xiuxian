@@ -106,6 +106,7 @@
     </section>
 
     <Batch5Panel variant="dongfu" />
+    <Batch6Panel variant="dongfu" />
 
     <BaseModal :open="veinOpen" title="灵脉投资" wide @close="veinOpen = false">
       <div id="vein-panel"><VeinInvestCard /></div>
@@ -130,6 +131,7 @@
   import BuildingCard from '@/components/dongfu/BuildingCard.vue'
   import VeinInvestCard from '@/components/dongfu/VeinInvestCard.vue'
   import Batch5Panel from '@/components/common/Batch5Panel.vue'
+  import Batch6Panel from '@/components/common/Batch6Panel.vue'
 
   const router = useRouter()
   const dongfu = useDongfuStore()

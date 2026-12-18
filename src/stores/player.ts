@@ -109,6 +109,7 @@ import { gameNow } from '@/core/enginePause'
 import { asArray, asBoundedGNum, asCarriedHpPct, asFiniteNumber, asNumberRecord, asRecord, asStringArray, truncateCodePoints, asTimestamp } from '@/utils/saveShape'
 import { SECRET_MAX_LAYERS, SECRET_MAX_LOSSES, SECRET_REALMS, secretLayersOf, secretRealmDef, secretRuleByText } from '@/data/secretRealms'
 import { AVATAR_MAX_LEVEL, avatarLevelCap, avatarProgressNeed } from '@/data/batch5'
+import { WORM_PET_ID, wormMult } from '@/data/batch6'
 import { DAOLU, ENDING_NAMES, STAGE_NAMES, STAGE_ORDER, type BondEnding, type BondStage } from '@/data/daolu'
 import { lifeThemeDef } from '@/data/lifeThemes'
 import { bondEventDef } from '@/data/bondEvents'
@@ -321,6 +322,7 @@ export const usePlayerStore = defineStore(
       dongfu.buildingMods,
       dongfu.veinMods,
       dongfu.formationMods,
+      dongfu.batch6Mods,
       titleMods.value,
       mentorMods.value,
       weatherMods.value,
@@ -341,7 +343,7 @@ export const usePlayerStore = defineStore(
     function petModsFor(def: PetDef): StatMods {
       const beastPct = 1 + beastSoothePct.value
       // 雪团儿化形:主人至神人境后出战词条放大三成(境界门槛自动化形,无存档字段)
-      const transformMult = xuetuanTransformed(def.id, major.value) ? XUETUAN_TRANSFORM_MULT : 1
+      const transformMult = (xuetuanTransformed(def.id, major.value) ? XUETUAN_TRANSFORM_MULT : 1) * (def.id === WORM_PET_ID ? wormMult(dongfu.batch6) : 1)
       const scaled: StatMods = {}
       for (const k in def.mods) {
         const key = k as keyof StatMods
@@ -376,6 +378,7 @@ export const usePlayerStore = defineStore(
           dongfu.buildingMods,
           dongfu.veinMods,
           dongfu.formationMods,
+          dongfu.batch6Mods,
           titleMods.value,
           mentorMods.value,
           petMods.value,
@@ -393,6 +396,7 @@ export const usePlayerStore = defineStore(
           '洞府建筑',
           '灵脉',
           '阵法',
+          '宗门洞府',
           '称号',
           '师承',
           '灵兽',
@@ -426,6 +430,7 @@ export const usePlayerStore = defineStore(
           dongfu.buildingMods,
           dongfu.veinMods,
           dongfu.formationMods,
+          dongfu.batch6Mods,
           titleMods.value,
           mentorMods.value,
           petMods.value,
@@ -442,6 +447,7 @@ export const usePlayerStore = defineStore(
           '洞府建筑',
           '灵脉',
           '阵法',
+          '宗门洞府',
           '称号',
           '师承',
           '灵兽',

@@ -19,6 +19,7 @@ import { usePlayerStore } from '@/stores/player'
 import { herbGradeOfMajor, fieldGradeCap, type HerbGrade } from '@/data/herbGrades'
 import { useResourcesStore } from './resources'
 import { FORMATION_EYE_MAX, GARDEN_GROW_SEC, GARDEN_PLOTS, formationDef, formationMods } from '@/data/batch5'
+import { batch6Mods, defaultBatch6, sanitizeBatch6, type Batch6State } from '@/data/batch6'
 
 /**
  * 灵田产草品阶:不低于当前境界品,最多高一档且不超田内可种上限,不越道品。
@@ -57,6 +58,8 @@ export const useDongfuStore = defineStore(
     const garden = ref<{ grade: number; growthSec: number }[]>(
       Array.from({ length: GARDEN_PLOTS }, () => ({ grade: 0, growthSec: 0 }))
     )
+    /** 第六批状态:宗门/拍卖/寿元/猎妖/传送阵/虫群/血脉/洞府扩建/势力/苟道。老档无字段走默认;轮回散去。 */
+    const batch6 = ref<Batch6State>(defaultBatch6())
     /** 灵脉:主脉方向 + 各脉已投点数 */
     const veinMain = ref<VeinId | null>(null)
     const veinPoints = ref<Record<VeinId, number>>({ gather: 0, craft: 0, alchemy: 0, insight: 0 })
@@ -86,6 +89,8 @@ export const useDongfuStore = defineStore(
 
     /** 阵法词条:并入 player.finalStats/celestialStats 的独立来源 */
     const formationModsValue = computed<StatMods>(() => formationMods(formation.value.id, formation.value.eyeLv))
+    /** 第六批加成:宗门位阶+真灵变身+洞府扩建+势力,唯一出口 */
+    const batch6ModsValue = computed<StatMods>(() => batch6Mods(batch6.value))
 
     /** 悟道脉参悟折扣(0~) */
     const insightDiscount = computed(() => (veinPoints.value.insight ?? 0) * INSIGHT_DISCOUNT_PER_POINT)
@@ -239,6 +244,7 @@ export const useDongfuStore = defineStore(
             : 0
         return { grade, growthSec }
       })
+      batch6.value = sanitizeBatch6(batch6.value)
     }
 
     /** 灵脉投点(校验由 veinService 负责) */
@@ -264,6 +270,7 @@ export const useDongfuStore = defineStore(
       veinPoints.value = { gather: 0, craft: 0, alchemy: 0, insight: 0 }
       formation.value = { id: null, eyeLv: 1 }
       garden.value = Array.from({ length: GARDEN_PLOTS }, () => ({ grade: 0, growthSec: 0 }))
+      batch6.value = defaultBatch6()
     }
 
     /** 建筑产出(灵田/藏经阁),按秒推进 */
@@ -295,6 +302,8 @@ export const useDongfuStore = defineStore(
       frac,
       formation,
       garden,
+      batch6,
+      batch6Mods: batch6ModsValue,
       formationMods: formationModsValue,
       veinMain,
       veinPoints,

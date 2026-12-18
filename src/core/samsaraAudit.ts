@@ -478,6 +478,16 @@ export const HERITAGE: HeritageRow[] = [
     kind: 'state',
     power: 'low',
     compressesGrowth: false
+  },
+  {
+    id: 'batch6',
+    name: '宗门势力与血脉',
+    mode: 'reset',
+    detail: 'dongfu.resetForRebirth() 将 batch6 整块归默认:宗门贡献/拍卖/猎妖妖丹/传送阵/虫群/真灵血脉/洞府扩建/自建势力/被追杀一并散去',
+    brief: '宗门势力散去',
+    kind: 'state',
+    power: 'mid',
+    compressesGrowth: false
   }
 ]
 
