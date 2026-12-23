@@ -118,6 +118,14 @@ export const useBountyStore = defineStore(
       bountyMajor.value = player.major
     }
 
+    /** 手动刷新:不等系统换版,立即换新一版(系统定时刷新保留,自此重算) */
+    function refresh(now: number): void {
+      const player = usePlayerStore()
+      orders.value = generateBounty(player.major, now)
+      bountyAt.value = now
+      bountyMajor.value = player.major
+    }
+
     /** 交货第 idx 单 */
     function claim(idx: number): BountyClaimResult {
       const now = Date.now()
@@ -187,7 +195,7 @@ export const useBountyStore = defineStore(
       bountyAt.value = 0
     }
 
-    return { orders, bountyAt, bountyMajor, sanitize, sync, claim, claimEquip, resetForRebirth }
+    return { orders, bountyAt, bountyMajor, sanitize, sync, refresh, claim, claimEquip, resetForRebirth }
   },
   { persist: persistConfig('bounty') }
 )

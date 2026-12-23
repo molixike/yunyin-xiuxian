@@ -14,7 +14,7 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useLoreStore } from '@/stores/lore'
 import { collect } from '@/core/progress'
 import { pillDef } from '@/data/pills'
-import { MAX_EQUIP_TIER, equipmentTemplate } from '@/data/equipment'
+import { EQUIP_SLOTS, MAX_EQUIP_TIER, equipmentTemplate } from '@/data/equipment'
 import { qualityDef } from '@/data/qualities'
 import {
   MARKET_REFRESH_SECONDS,
@@ -23,10 +23,11 @@ import {
   MARKET_CONSIGN_SLOTS,
   MARKET_MAT_COUNT,
   MARKET_SLOTS,
+  TOP_SHOP_SLOTS,
   type ConsignPost,
   type MarketSlot
 } from '@/data/market'
-import { consignPrice, generateMarketStock, herbSellBatch, marketEquipInstance, materialSellPrice, pillSellPrice } from '@/core/marketService'
+import { consignPrice, generateMarketStock, generateTopStock, herbSellBatch, marketEquipInstance, materialSellPrice, pillSellPrice, topEquipPrice } from '@/core/marketService'
 import type { HerbGrade } from '@/data/herbGrades'
 import { herbGradeOfMajor, isHerbGrade } from '@/data/herbGrades'
 import { asArray, asPrice, asTimestamp } from '@/utils/saveShape'
@@ -42,6 +43,8 @@ export const useMarketStore = defineStore(
     const stock = ref<MarketSlot[]>([])
     const stockedAt = ref(0)
     const consign = ref<ConsignPost[]>([])
+    const topStock = ref<MarketSlot[]>([])
+    const topStockedAt = ref(0)
 
     /**
      * 存档修复:货架逐格修形,烂格与格号(idx)缺失的格子整格丢弃;时刻夹回非负。
@@ -162,6 +165,21 @@ export const useMarketStore = defineStore(
        */
       stock.value = clean.slice(0, MARKET_SLOTS)
 
+      // 顶配货架:恒满阶神品、价现算(坏档改价不生效),条数封顶
+      topStockedAt.value = Math.max(0, asTimestamp(topStockedAt.value, 0))
+      topStock.value = asArray<unknown>(topStock.value)
+        .filter((raw): raw is Record<string, unknown> => !!raw && typeof raw === 'object' && (raw as {kind?: unknown}).kind === 'equipment')
+        .slice(0, TOP_SHOP_SLOTS)
+        .map((raw, i) => ({
+          kind: 'equipment' as const,
+          idx: i,
+          tier: MAX_EQUIP_TIER,
+          minQualityRank: qualityDef('divine').rank,
+          equipSlot: EQUIP_SLOTS[i],
+          price: topEquipPrice(),
+          sold: raw.sold === true
+        }))
+
       const posts: ConsignPost[] = []
       for (const raw of asArray<unknown>(consign.value)) {
         if (!raw || typeof raw !== 'object' || !('finishAt' in raw)) continue
@@ -232,6 +250,49 @@ export const useMarketStore = defineStore(
       const gen = generateMarketStock(player.major, rng, now)
       stock.value = gen.goods
       stockedAt.value = gen.stockedAt
+    }
+
+    /** 手动刷新货架:不等系统刷新,立即重上一架(系统定时刷新保留,自此重算) */
+    function refresh(now: number): void {
+      const gen = generateMarketStock(usePlayerStore().major, rng, now)
+      stock.value = gen.goods
+      stockedAt.value = gen.stockedAt
+    }
+
+    /** 顶配货架空或过系统刷新窗口则重上 */
+    function syncTop(now: number): void {
+      const clockAt = topStockedAt.value > now ? now : topStockedAt.value
+      if (topStock.value.length >= TOP_SHOP_SLOTS && now < clockAt + MARKET_REFRESH_SECONDS * 1000) return
+      const gen = generateTopStock(now)
+      topStock.value = gen.goods
+      topStockedAt.value = gen.stockedAt
+    }
+
+    /** 手动刷新顶配货架 */
+    function refreshTop(now: number): void {
+      const gen = generateTopStock(now)
+      topStock.value = gen.goods
+      topStockedAt.value = gen.stockedAt
+    }
+
+    /** 买顶配第 idx 格 */
+    function buyTop(idx: number): MarketBuyResult {
+      const now = Date.now()
+      const before = topStock.value
+      syncTop(now)
+      if (before.length > 0 && topStock.value !== before) return 'expired'
+      const slot = topStock.value.find(s => s.idx === idx)
+      if (!slot || slot.kind !== 'equipment') return 'missing'
+      if (slot.sold) return 'sold'
+      const inventory = useInventoryStore()
+      if (inventory.bagFull) return 'bagfull'
+      if (!useResourcesStore().spendStone(slot.price)) return 'poor'
+      const inst = marketEquipInstance(slot, topStockedAt.value)
+      inventory.addEquipment(inst)
+      useLoreStore().noteEquipSeen(inst.templateId, qualityDef(inst.quality).rank, inst.tier)
+      collect('equip', inst.templateId)
+      slot.sold = true
+      return 'ok'
     }
 
     /** 买下第 idx 格;装备须先验行囊满否再扣灵石,反序会花钱不得货 */
@@ -390,8 +451,14 @@ export const useMarketStore = defineStore(
       stock,
       stockedAt,
       consign,
+      topStock,
+      topStockedAt,
       sanitize,
       sync,
+      refresh,
+      syncTop,
+      refreshTop,
+      buyTop,
       buy,
       consignEquip,
       collectConsign,

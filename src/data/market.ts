@@ -5,7 +5,7 @@
  *   材料:每单位 stoneByTier(marketTier(major), MARKET_MAT_STONE_UNITS),MARKET_MAT_COUNT 单位一摞。
  *   装备:stoneByTier(marketTier(major), 基准 + 档 × 每档),按品质溢价;品质下限用该境界 rollQuality 掷出,与掉落同源。
  */
-import type { GNum } from '@/types'
+import type { EquipSlot, GNum } from '@/types'
 import type { HerbGrade } from '@/data/herbGrades'
 
 export type MarketKind = 'pill' | 'material' | 'equipment'
@@ -24,6 +24,9 @@ export const MARKET_MAT_COUNT = 12
 /** 装备灵石基准与每品质档增量(stoneByTier 的 amount) */
 export const MARKET_EQUIP_STONE_BASE = 60
 export const MARKET_EQUIP_STONE_PER_RANK = 30
+/** 顶配商店格数:九个可穿戴部位各一格(见 EQUIP_SLOTS),恒满阶神品,价为同档坊市装备的此倍数(前期买不起,后期补缺) */
+export const TOP_SHOP_SLOTS = 9
+export const TOP_SHOP_PRICE_MULT = 20
 /** 货架门类权重(骰中门类在现境界无货则让给别的门类) */
 export const MARKET_KIND_WEIGHTS: Record<MarketKind, number> = { pill: 4, material: 3, equipment: 3 }
 
@@ -99,6 +102,8 @@ export interface MarketEquipSlot {
   tier: number
   /** 品质下限(给 generateEquipment 用;给了即不吃品质窗口) */
   minQualityRank: number
+  /** 顶配货架定死的穿戴部位(九格各一);普通货架不带,部位由种子再生 */
+  equipSlot?: EquipSlot
   price: GNum
   sold: boolean
 }

@@ -96,6 +96,7 @@
           </div>
         </div>
         <button class="btn-seal w-full !py-1.5 !text-[12px]" @click="nextAuction()">下一场拍卖</button>
+        <button class="btn-ghost w-full !py-1.5 !text-[12px]" @click="refreshAuction()">刷新拍品</button>
         <p class="text-[10px] text-ink-faint">出价须压过场中他人;高价拍稀有物易被盯上</p>
       </div>
     </div>
@@ -224,6 +225,7 @@
     joinSect,
     lifespanStatus,
     nextAuction,
+    refreshAuction,
     recruitDisciple,
     repairPortal,
     seaHunt,

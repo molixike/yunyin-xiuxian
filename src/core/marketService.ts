@@ -13,8 +13,11 @@ import { herbBuyPrice } from './herbPrice'
 import { mulberry32, RandomService } from '@/utils/random'
 import { generateEquipment, rollQuality } from './equipGen'
 import { qualityDef } from '@/data/qualities'
+import { EQUIP_SLOTS } from '@/data/equipment'
 import {
   MARKET_SLOTS,
+  TOP_SHOP_SLOTS,
+  TOP_SHOP_PRICE_MULT,
   MARKET_REFRESH_SECONDS,
   MARKET_PILL_MARKUP,
   MARKET_MAT_STONE_UNITS,
@@ -131,7 +134,8 @@ export function generateMarketStock(major: number, rng: RandomService, now: numb
 /** 货架里某件装备的确定性实例:预览与购买同一物(uid 除外,不落库、不进渲染) */
 export function marketEquipInstance(slot: MarketEquipSlot, stockedAt: number): EquipmentInstance {
   return generateEquipment(slot.tier, new RandomService(mulberry32(equipSeed(stockedAt, slot.idx))), {
-    minQualityRank: slot.minQualityRank
+    minQualityRank: slot.minQualityRank,
+    slot: slot.equipSlot
   })
 }
 
@@ -150,6 +154,20 @@ export function focusHerbSlot(
   )
   const slot = herbs.find(s => !s.sold) ?? null
   return { slot, soldOut: slot === null && herbs.length > 0 }
+}
+
+/** 顶配商店单价:满阶神品坊市价 × TOP_SHOP_PRICE_MULT,前期灵石量级够不着 */
+export function topEquipPrice(): GNum {
+  return mulN(stoneByTier(32, MARKET_EQUIP_STONE_BASE + qualityDef('divine').rank * MARKET_EQUIP_STONE_PER_RANK), TOP_SHOP_PRICE_MULT)
+}
+
+/** 顶配货架:九个可穿戴部位各一格,恒满阶、品质下限神品,种子锚同普通货架(预览与购买同一件) */
+export function generateTopStock(now: number): MarketStock {
+  const goods: MarketSlot[] = []
+  for (let idx = 0; idx < TOP_SHOP_SLOTS; idx += 1) {
+    goods.push({ kind: 'equipment', idx, tier: 32, minQualityRank: qualityDef('divine').rank, equipSlot: EQUIP_SLOTS[idx], price: topEquipPrice(), sold: false })
+  }
+  return { goods, stockedAt: now }
 }
 
 /** 货架还剩多久刷新(秒);已过期返回 0 */

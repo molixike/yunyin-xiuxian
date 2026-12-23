@@ -428,7 +428,7 @@ describe('轮回审计 · 跨店持久化分片最小完备', () => {
       materialLore: 'keep', materialSeen: 'keep', recipeLore: 'keep', blueprintLore: 'keep',
       skillExp: 'keep', enemyLore: 'keep', enemySeen: 'keep', equipLore: 'keep', studyFrac: 'keep', seeded: 'keep'
     },
-    market: { stock: 'keep', stockedAt: 'keep', consign: 'keep' },
+    market: { stock: 'keep', stockedAt: 'keep', consign: 'keep', topStock: 'keep', topStockedAt: 'keep' },
     apprentice: { apprentices: 'reset', rebirthKarma: 'keep' },
     bounty: { orders: 'keep', bountyAt: 'keep', bountyMajor: 'keep' },
     pacing: { events: 'keep', enabled: 'keep' },

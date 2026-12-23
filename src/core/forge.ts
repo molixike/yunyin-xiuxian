@@ -1072,6 +1072,13 @@ export function bidAuction(lotIdx: number, bidMult: number, now = Date.now()): b
   return true
 }
 
+/** 手动刷新拍品:不等冷却,立即下一场(系统冷却保留,自此重算) */
+export function refreshAuction(now = Date.now()): boolean {
+  set({ auctionRound: state().auctionRound + 1, auctionBought: [], auctionAt: now })
+  toast('拍卖开场')
+  return true
+}
+
 /** 下一场拍卖(冷却后刷新拍品轮换) */
 export function nextAuction(now = Date.now()): boolean {
   if (!auctionReady(now)) {
