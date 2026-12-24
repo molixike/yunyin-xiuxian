@@ -10,7 +10,7 @@
     </div>
 
     <div class="mt-6 text-center">
-      <h1 class="font-kai text-[42px] leading-tight tracking-[0.35em] text-ink">云隐修仙录</h1>
+      <h1 class="font-kai text-[42px] leading-tight tracking-[0.35em] text-ink">凡尘修仙录</h1>
       <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">一念修行 · 云深不知处</p>
     </div>
 

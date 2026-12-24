@@ -5,7 +5,7 @@
       <span class="font-kai text-[56px] leading-none">道</span>
     </div>
 
-    <h1 class="mt-6 font-kai text-[40px] leading-tight tracking-[0.3em] text-ink">云隐修仙录</h1>
+    <h1 class="mt-6 font-kai text-[40px] leading-tight tracking-[0.3em] text-ink">凡尘修仙录</h1>
     <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">一念修行 · 云深不知处</p>
 
     <!--
