@@ -780,15 +780,20 @@ html[data-theme='light'] .q-aura-halo {
   border-top-width: 2px;
   opacity: 0.95;
 }
-/* 稀有档:双角一并加粗加长,与普通件拉开 */
+/* 稀有档:双角一并加粗加长,与普通件拉开。
+   只加粗本角已有的两边 —— 四边全给会把直角描成方框(天品卡左上小方块即此) */
 .q-aura-corner--radiant {
   width: 11px;
   height: 11px;
+  opacity: 0.95;
+}
+.q-aura-corner--tl.q-aura-corner--radiant {
   border-left-width: 2px;
   border-top-width: 2px;
+}
+.q-aura-corner--br.q-aura-corner--radiant {
   border-right-width: 2px;
   border-bottom-width: 2px;
-  opacity: 0.95;
 }
 
 /* 名牌:高级件的名字要自己显眼,不靠玩家比色卡 */

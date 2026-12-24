@@ -158,6 +158,27 @@
         <span class="empty-seal" aria-hidden="true">兽</span>
         <span class="mt-2.5 block font-kai text-[12px] tracking-[0.2em] text-ink-soft">暂无灵兽</span>
       </p>
+      <!-- 未结缘全表:名字/品阶/途径全显,不藏 ??? -->
+      <template v-if="unownedPetRows.length">
+        <SectionTitle title="未结缘" :hint="`${unownedPetRows.length} 只`" class="mt-4" />
+        <div class="mt-2 space-y-2">
+          <div
+            v-for="row in unownedPetRows"
+            :key="row.def.id"
+            class="card-ink relative flex items-center gap-2.5 px-4 py-2.5 opacity-75"
+          >
+            <div class="min-w-0 grow">
+              <p class="flex flex-wrap items-center gap-1.5">
+                <span class="beast-crest shrink-0" aria-hidden="true">{{ row.crest.seal }}</span>
+                <span class="truncate font-kai text-[13px]" :style="{ color: qualityTextColor(row.def.quality) }">{{ row.def.name }}</span>
+                <span class="shrink-0 rounded bg-ink/6 px-1.5 py-0.5 text-[10px]" :style="{ color: qualityTextColor(row.def.quality) }">{{ qualityDef(row.def.quality).name }}</span>
+              </p>
+              <p class="truncate text-[10px] text-ink-faint" :title="row.def.desc">{{ row.def.desc }}</p>
+              <p class="text-[10px] text-ink-soft">{{ row.acquire }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
     </template>
   </div>
 </template>
@@ -173,6 +194,7 @@
   import { petDef, PETS, XUETUAN_PET_ID, xuetuanTransformed } from '@/data/pets'
   import { PERSONALITY_NAMES, personalityDesc } from '@/core/petPersonality'
   import { personalityMark, personalityTiltRows } from '@/ui/personalityMark'
+  import { petAcquireHint } from '@/ui/petAcquire'
   import { petTraitText } from '@/ui/itemText'
   import { qualityDef, qualityTextColor } from '@/data/qualities'
   import { beastCrest, familyRoster } from '@/ui/beastCrest'
@@ -274,6 +296,14 @@
 
   /** 族谱:只列有灵兽的族,按数据表首次出现的次序 */
   const roster = computed(() => familyRoster(quests.collections.pet))
+
+  /** 未结缘全表:按品阶高低排,途径一句随行 */
+  const unownedPetRows = computed(() => {
+    const owned = new Set(quests.collections.pet)
+    return PETS.filter(def => !owned.has(def.id))
+      .map(def => ({ def, crest: beastCrest(def.family), acquire: petAcquireHint(def.id) }))
+      .sort((a, b) => qualityDef(b.def.quality).rank - qualityDef(a.def.quality).rank)
+  })
 
   function togglePet(id: string): void {
     const def = petDef(id)

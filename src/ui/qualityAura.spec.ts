@@ -175,6 +175,23 @@ describe('品阶光环 · 样式与可访问性', () => {
     expect(EQUIPMENT_CARD, '「佩」应挪到底边').toMatch(/absolute bottom-0\.5 left-1[^>]*>佩/)
   })
 
+  it('稀有档角饰只加粗本角两边,不描成方框', () => {
+    // radiant 曾四边全给 2px:左上直角被描成小方框(坊市天品卡实拍)
+    const radiant = block('.q-aura-corner--radiant')
+    expect(radiant, '缺 radiant 角饰块').not.toBe('')
+    expect(radiant, 'radiant 本体不许给边宽').not.toContain('border-')
+    const tl = block('.q-aura-corner--tl.q-aura-corner--radiant')
+    expect(tl).toContain('border-left-width: 2px')
+    expect(tl).toContain('border-top-width: 2px')
+    expect(tl, '左上不许有右边').not.toContain('border-right')
+    expect(tl, '左上不许有底边').not.toContain('border-bottom')
+    const br = block('.q-aura-corner--br.q-aura-corner--radiant')
+    expect(br).toContain('border-right-width: 2px')
+    expect(br).toContain('border-bottom-width: 2px')
+    expect(br, '右下不许有左边').not.toContain('border-left')
+    expect(br, '右下不许有顶边').not.toContain('border-top')
+  })
+
   it('光环整体 aria-hidden:品阶名已由角章报出,不重复念', () => {
     expect(AURA_VUE, '光环是纯装饰').toContain('aria-hidden="true"')
     expect(AURA_VUE, '光环不该自带可访问名').not.toContain('aria-label=')
