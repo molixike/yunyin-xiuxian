@@ -35,12 +35,12 @@
   const STAR_COUNT = 60
   const LINE_COUNT = 28
 
-  const title = ref('云深不知处')
+  const title = ref('云深有路')
   const subtitle = ref('仙路自此始')
 
   /** 显示传送门;约 2.6s 后自动隐藏 */
   function show(opts?: { title?: string; subtitle?: string }): void {
-    title.value = opts?.title ?? '云深不知处'
+    title.value = opts?.title ?? '云深有路'
     subtitle.value = opts?.subtitle ?? '仙路自此始'
     const particles = buildWarpParticleStyles(STAR_COUNT, LINE_COUNT)
     starStyles.value = particles.stars

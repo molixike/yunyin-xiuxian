@@ -6,7 +6,7 @@
     </div>
 
     <h1 class="mt-6 font-kai text-[40px] leading-tight tracking-[0.3em] text-ink">凡尘修仙录</h1>
-    <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">一念修行 · 云深不知处</p>
+    <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">凡尘里修仙 · 云深有路</p>
 
     <!--
       坏档落到欢迎页时须在这里说一句。
@@ -118,7 +118,7 @@
   function confirmStart(): void {
     settings.privacyAccepted = true
     agreeOpen.value = false
-    warpRef.value?.show({ title: '云深不知处', subtitle: '仙路自此始' })
+    warpRef.value?.show({ title: '云深有路', subtitle: '仙路自此始' })
     enterTimer = setTimeout(() => {
       void router.push('/create')
     }, 2500)

@@ -11,7 +11,7 @@
 
     <div class="mt-6 text-center">
       <h1 class="font-kai text-[42px] leading-tight tracking-[0.35em] text-ink">凡尘修仙录</h1>
-      <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">一念修行 · 云深不知处</p>
+      <p class="mt-2 text-[12px] tracking-[0.5em] text-ink-faint">凡尘里修仙 · 云深有路</p>
     </div>
 
     <div class="card-ink mt-8 px-4 py-3">
