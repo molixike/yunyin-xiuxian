@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="images/app/1.png" alt="凡尘修仙录" title="凡尘修仙录" width="720" />
+  <img src="images/app/fanchen-banner.png" alt="凡尘修仙录" title="凡尘修仙录" width="720" />
 
-  > 一念修行 · 云深不知处
+  > 凡尘里修仙 · 云深有路
   一款文字版修仙放置游戏，采用中国风视觉设计。
 
-  [![GitHub Release](https://img.shields.io/github/v/release/setube/yunyin-xiuxian?style=flat&logo=github&label=Release)](https://github.com/setube/yunyin-xiuxian/releases/latest)
+  [![GitHub Release](https://img.shields.io/github/v/release/molixike/yunyin-xiuxian?style=flat&logo=github&label=Release)](https://github.com/molixike/yunyin-xiuxian/releases/latest)
   [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0)
 </div>
 
