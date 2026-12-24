@@ -1,8 +1,12 @@
 <template>
   <div class="stagger-in space-y-4 px-4 pb-6 pt-4">
     <div class="card-ink px-4 py-4" :class="player.expFull ? 'card-charged' : ''">
-      <div class="flex flex-col items-center gap-3">
-        <CultivationOrb :active="retreating" :full="player.expFull" :progress="player.expProgress" :major="player.major" />
+      <div class="flex items-stretch gap-3">
+        <div class="min-w-0 flex-1">
+          <CultivationPortrait />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col items-center justify-center gap-3">
+        <CultivationOrb :active="retreating" :full="player.expFull" :progress="player.expProgress" :major="player.major" :size="118" />
         <div class="text-center">
           <p class="font-kai text-[11px] tracking-[0.5em] text-ink-faint">{{ player.worldName }}</p>
           <p class="font-kai text-[30px] tracking-[0.3em] text-ink">{{ player.realm.name }}</p>
@@ -26,6 +30,7 @@
           <p class="mt-1 text-[10px] leading-relaxed text-ink-faint">
             「{{ player.realm.basis }}」{{ player.realm.lore }}
           </p>
+        </div>
         </div>
       </div>
       <div class="mt-4">
@@ -200,6 +205,7 @@
   import { useResourcesStore } from '@/stores/resources'
   import { useDongfuStore } from '@/stores/dongfu'
   import CultivationOrb from '@/components/common/CultivationOrb.vue'
+  import CultivationPortrait from '@/components/cultivation/CultivationPortrait.vue'
   import BreakthroughCard from '@/components/cultivation/BreakthroughCard.vue'
   import { useCultivationStore } from '@/stores/cultivation'
   import { useInventoryStore } from '@/stores/inventory'
