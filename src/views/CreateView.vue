@@ -44,6 +44,23 @@
     </div>
 
     <div class="card-ink mt-4 px-4 py-3">
+      <p class="mb-2 font-kai text-[13px] tracking-[0.3em] text-ink-faint">性 别</p>
+      <div class="flex gap-3">
+        <button
+          v-for="g in GENDERS"
+          :key="g.id"
+          class="flex-1 overflow-hidden rounded-md border-2 text-center"
+          :class="gender === g.id ? 'border-cinnabar' : 'border-ink/15'"
+          :aria-pressed="gender === g.id"
+          @click="gender = g.id"
+        >
+          <img :src="g.img" :alt="g.label" class="h-28 w-full object-cover object-top" draggable="false" />
+          <span class="block py-1.5 font-kai text-[13px] tracking-[0.3em]" :class="gender === g.id ? 'text-cinnabar' : 'text-ink-soft'">{{ g.label }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-ink mt-4 px-4 py-3">
       <div class="flex items-center justify-between">
         <p class="font-kai text-[13px] tracking-[0.3em] text-ink-faint">灵 根</p>
         <span class="font-kai text-[15px] tracking-widest text-cinnabar">{{ profile.gradeName }}</span>
@@ -144,6 +161,14 @@
   import { useUiStore } from '@/stores/ui'
   import GameIcon from '@/components/common/GameIcon.vue'
   import SpiritRootReveal from '@/components/common/SpiritRootReveal.vue'
+  import malePortrait from '@/assets/cultivation-portrait.webp'
+  import femalePortrait from '@/assets/cultivation-portrait-female.webp'
+
+  const GENDERS = [
+    { id: 'male' as const, label: '男修', img: malePortrait },
+    { id: 'female' as const, label: '女修', img: femalePortrait }
+  ]
+  const gender = ref<'male' | 'female'>('male')
 
   const router = useRouter()
   const game = useGameStore()
@@ -231,7 +256,7 @@
   function doBegin(): void {
     // 按字素簇截,不按码元:emoji 占两个码元,slice(0,8) 会把末尾那个符号切成半个字
     const finalName = truncateCodePoints(name.value.trim(), 8) || '无名散修'
-    player.initCharacter(finalName, profile.value)
+    player.initCharacter(finalName, profile.value, gender.value)
     // 开局馈赠:入门功法 + 一柄竹剑 + 三枚聚气散
     cultivation.learn('m_taixuan')
     cultivation.equipMain('m_taixuan')

@@ -245,8 +245,8 @@ export const PETS: PetDef[] = [
     name: '白狐器灵·雪团儿',
     desc: '白狐器灵,幻影无痕;卧于膝上悟道,福泽自生',
     family: 'spirit',
-    quality: 'immortal',
-    mods: { dodgeRate: 0.09, cultivationSpeed: 0.22, luck: 0.2 },
+    quality: 'divine',
+    mods: { dodgeRate: 0.12, cultivationSpeed: 0.3, luck: 0.28 },
     personality: 'cautious'
   },
   {
@@ -254,8 +254,8 @@ export const PETS: PetDef[] = [
     name: '蟹形傀儡·老蟹',
     desc: '蟹形傀儡,甲壳坚逾神金,双钳反击如闸',
     family: 'construct',
-    quality: 'divine',
-    mods: { defensePct: 0.34, maxHpPct: 0.34, damageReduction: 0.12, counterRate: 0.2 },
+    quality: 'immortal',
+    mods: { defensePct: 0.26, maxHpPct: 0.26, damageReduction: 0.08, counterRate: 0.12 },
     personality: 'steady'
   }
 ]

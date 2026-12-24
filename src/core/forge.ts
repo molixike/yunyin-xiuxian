@@ -56,6 +56,9 @@ import {
   type Batch6State
 } from '@/data/batch6'
 import { herbGradeOfMajor, HERB_GRADE_SHORT, type HerbGrade } from '@/data/herbGrades'
+import { generateEquipment } from './equipGen'
+import { rng } from '@/utils/random'
+import { petDef } from '@/data/pets'
 import {
   AVATAR_MIN_MAJOR,
   FORMATION_EYE_MAX,
@@ -1055,14 +1058,35 @@ export function bidAuction(lotIdx: number, bidMult: number, now = Date.now()): b
     toast('被他人加价压过', 'info')
     return false
   }
+  // 神兽契:已与这只结缘则不拍(不扣费);已有他兽则拍下换缘,旧缘散去
+  if (lot.reward.kind === 'pet' && lot.reward.petId && usePlayerStore().petId === lot.reward.petId) {
+    toast('已与它结缘', 'warn')
+    return false
+  }
   resources.spendStone(price)
   const r = lot.reward
   if (r.kind === 'herb') resources.addHerb(herbGradeOfMajor(usePlayerStore().major), r.amount)
   else if (r.kind === 'pill') useInventoryStore().addPill(r.pillId!, r.amount)
-  else if (r.kind === 'essence') {
+  else if (r.kind === 'pet' && r.petId) {
+    usePlayerStore().setPet(r.petId)
+    toast(`与${petDef(r.petId)?.name ?? '神兽'}结缘`, 'success')
+  } else if (r.kind === 'equip') {
+    // 神兵利器:当场按当前境界层级验货,品质下限神品(rank 8)
+    const inst = generateEquipment(maxTierForMajor(usePlayerStore().major), rng, { minQualityRank: 8 })
+    useInventoryStore().addEquipment(inst)
+  } else if (r.kind === 'artifact' && r.artifactId) {
+    // 灵宝已在囊中则折器灵尘,不让天价拍空
+    if (!useInventoryStore().addArtifact(r.artifactId)) resources.addSmall('dust', 120)
+  } else if (r.kind === 'chaos') {
+    // 混沌残件化开:器灵尘 + 悟道 + 真灵精血(混沌整件不进拍卖,见 data/batch6)
+    resources.addSmall('dust', 240)
+    resources.addSmall('wudao', 120)
     const form = BLOOD_FORMS[s.auctionRound % BLOOD_FORMS.length]!
-    set({ bloodEssence: { ...s.bloodEssence, [form.id]: (s.bloodEssence[form.id] ?? 0) + r.amount } })
-  } else resources.addSmall(r.kind, r.amount)
+    set({ bloodEssence: { ...state().bloodEssence, [form.id]: (state().bloodEssence[form.id] ?? 0) + 1 } })
+  } else if (r.kind === 'essence') {
+    const form = BLOOD_FORMS[s.auctionRound % BLOOD_FORMS.length]!
+    set({ bloodEssence: { ...state().bloodEssence, [form.id]: (state().bloodEssence[form.id] ?? 0) + r.amount } })
+  } else if (r.kind === 'ore' || r.kind === 'dust' || r.kind === 'wudao') resources.addSmall(r.kind, r.amount)
   const bought = [...state().auctionBought, lotIdx]
   // 高价拍下稀有物易被盯上:被追杀层数 +1(苟道联动,传送/改头换面可消)
   const hunted = bidMult >= 2.5 ? Math.min(9, state().hunted + 1) : state().hunted

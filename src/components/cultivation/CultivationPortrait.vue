@@ -4,7 +4,7 @@
     动态全靠分层 CSS(transform/opacity),不放视频、不加定时器。
     减少动效由 style.css 全局块统一停动画,此处不另写一份。
   -->
-  <div class="portrait" role="img" aria-label="修行者立绘">
+  <div class="portrait" role="img" :aria-label="gender === 'female' ? '女修立绘' : '修行者立绘'">
     <img class="portrait-img" :src="portraitUrl" alt="" draggable="false" />
     <div class="portrait-glow" aria-hidden="true" />
     <svg class="portrait-bolt portrait-bolt--a" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -25,7 +25,14 @@
 </template>
 
 <script setup lang="ts">
-  import portraitUrl from '@/assets/cultivation-portrait.webp'
+  import { computed } from 'vue'
+  import maleUrl from '@/assets/cultivation-portrait.webp'
+  import femaleUrl from '@/assets/cultivation-portrait-female.webp'
+  import { usePlayerStore } from '@/stores/player'
+
+  const player = usePlayerStore()
+  const gender = computed(() => player.gender)
+  const portraitUrl = computed(() => (gender.value === 'female' ? femaleUrl : maleUrl))
 </script>
 
 <style scoped>

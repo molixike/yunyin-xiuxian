@@ -79,13 +79,13 @@
     </div>
   </div>
 
-  <div v-else-if="variant === 'market'" class="space-y-4">
+  <div v-else-if="variant === 'auction'" class="space-y-4">
     <div>
-      <SectionTitle title="坊市拍卖会" :hint="`第 ${b6.auctionRound + 1} 场`" />
+      <SectionTitle title="坊市拍卖会" :hint="`第 ${b6.auctionRound + 1} 场 · 常席 / 珍席 / 压轴`" />
       <div class="card-ink mt-2 space-y-2 px-4 py-3">
         <div v-for="(lot, i) in lots" :key="lot.id" class="space-y-1">
           <p class="font-kai text-[13px] text-ink">
-            {{ lot.name }}
+            <span v-if="lot.seat !== 'common'" class="chip-ink mr-1 border-cinnabar/50 text-[9px] text-cinnabar">{{ lot.seat === 'ultra' ? '压轴' : '珍席' }}</span>{{ lot.name }}
             <span v-if="b6.auctionBought.includes(i)" class="chip-ink ml-1 border-cinnabar/50 text-[9px] text-cinnabar">已拍下</span>
           </p>
           <p class="truncate text-[10px] text-ink-faint">{{ lot.desc }} · 起拍灵石 {{ formatGN(lotPrice(lot.baseAmt, 1)) }}</p>
@@ -97,9 +97,12 @@
         </div>
         <button class="btn-seal w-full !py-1.5 !text-[12px]" @click="nextAuction()">下一场拍卖</button>
         <button class="btn-ghost w-full !py-1.5 !text-[12px]" @click="refreshAuction()">刷新拍品</button>
-        <p class="text-[10px] text-ink-faint">出价须压过场中他人;高价拍稀有物易被盯上</p>
+        <p class="text-[10px] text-ink-faint">出价须压过场中他人;高价拍稀有物易被盯上。神兽拍下即结缘,已有灵兽则换缘。</p>
       </div>
     </div>
+  </div>
+
+  <div v-else-if="variant === 'market'" class="space-y-4">
     <div>
       <SectionTitle title="延寿丹" :hint="`已服 ${b6.longevityPills}/${LONGEVITY_PILL_MAX} 枚`" />
       <div class="card-ink mt-2 px-4 py-3">
@@ -237,7 +240,7 @@
     usePortal
   } from '@/core/forge'
 
-  defineProps<{ variant: 'dongfu' | 'market' | 'adventure' | 'character' }>()
+  defineProps<{ variant: 'dongfu' | 'market' | 'auction' | 'adventure' | 'character' }>()
 
   const player = usePlayerStore()
   const dongfu = useDongfuStore()

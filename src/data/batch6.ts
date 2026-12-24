@@ -209,32 +209,75 @@ export const SECT_EXCHANGE = [
 
 // ============ 2. 坊市拍卖会 ============
 
+/**
+ * 拍卖会三席(1.50.0 独立页):常席材料丹药 / 珍席神兵·灵宝·仙品神兽 / 压轴神品神兽·混沌残件。
+ * 每场三席各轮换一件,稀有物场场可见但价随境界曲线走(stoneByTier),前期买不起、后期有处可拍。
+ * 混沌整件不进拍卖:青云遗篇只走天界道源兑换,拍卖只出「混沌残件」(器灵尘+悟道+精血),
+ * 不冲垮混沌灵宝靠本命升品养出的定位。
+ */
 export interface AuctionLot {
   id: string
   name: string
   desc: string
+  /** 席位:常席 / 珍席 / 压轴(界面标稀有度) */
+  seat: 'common' | 'rare' | 'ultra'
   /** 起拍价 stoneByTier amount / NPC 最高出价倍率 */
   baseAmt: number
   npcCapMult: number
-  reward: { kind: 'ore' | 'dust' | 'wudao' | 'herb' | 'pill' | 'essence'; amount: number; pillId?: string }
+  reward: {
+    kind: 'ore' | 'dust' | 'wudao' | 'herb' | 'pill' | 'essence' | 'pet' | 'equip' | 'artifact' | 'chaos'
+    amount: number
+    pillId?: string
+    petId?: string
+    artifactId?: string
+  }
 }
 
-export const AUCTION_LOTS: AuctionLot[] = [
-  { id: 'lot_ore', name: '深海玄铁锭', desc: '海底矿脉所出,炼器上品。', baseAmt: 60, npcCapMult: 2.2, reward: { kind: 'ore', amount: 60 } },
-  { id: 'lot_dust', name: '器灵尘玉盒', desc: '整盒器灵尘,祭炼法宝正缺。', baseAmt: 90, npcCapMult: 2.4, reward: { kind: 'dust', amount: 40 } },
-  { id: 'lot_page', name: '古修士手札', desc: '残缺手札,字里行间有悟道之意。', baseAmt: 80, npcCapMult: 2.0, reward: { kind: 'wudao', amount: 60 } },
-  { id: 'lot_herb', name: '千年灵草束', desc: '药香透盒,炼丹主药。', baseAmt: 70, npcCapMult: 2.1, reward: { kind: 'herb', amount: 80 } },
-  { id: 'lot_pill', name: '抱丹丸一枚', desc: '结丹关口的保命丹药。', baseAmt: 150, npcCapMult: 2.6, reward: { kind: 'pill', amount: 1, pillId: 'p_baodanwan' } },
-  { id: 'lot_essence', name: '真灵精血一滴', desc: '不知名真灵遗血,惊蛰变或可借力。', baseAmt: 200, npcCapMult: 2.8, reward: { kind: 'essence', amount: 1 } }
+export const AUCTION_COMMON_LOTS: AuctionLot[] = [
+  { id: 'lot_ore', name: '深海玄铁锭', desc: '海底矿脉所出,炼器上品。', seat: 'common', baseAmt: 60, npcCapMult: 2.2, reward: { kind: 'ore', amount: 60 } },
+  { id: 'lot_dust', name: '器灵尘玉盒', desc: '整盒器灵尘,祭炼法宝正缺。', seat: 'common', baseAmt: 90, npcCapMult: 2.4, reward: { kind: 'dust', amount: 40 } },
+  { id: 'lot_page', name: '古修士手札', desc: '残缺手札,字里行间有悟道之意。', seat: 'common', baseAmt: 80, npcCapMult: 2.0, reward: { kind: 'wudao', amount: 60 } },
+  { id: 'lot_herb', name: '千年灵草束', desc: '药香透盒,炼丹主药。', seat: 'common', baseAmt: 70, npcCapMult: 2.1, reward: { kind: 'herb', amount: 80 } },
+  { id: 'lot_pill', name: '抱丹丸一枚', desc: '结丹关口的保命丹药。', seat: 'common', baseAmt: 150, npcCapMult: 2.6, reward: { kind: 'pill', amount: 1, pillId: 'p_baodanwan' } },
+  { id: 'lot_essence', name: '真灵精血一滴', desc: '不知名真灵遗血,惊蛰变或可借力。', seat: 'common', baseAmt: 200, npcCapMult: 2.8, reward: { kind: 'essence', amount: 1 } }
 ]
 
+export const AUCTION_RARE_LOTS: AuctionLot[] = [
+  { id: 'lot_equip_divine', name: '神兵利器一件', desc: '神品兵刃,拍下当场验货,部位随缘。', seat: 'rare', baseAmt: 700, npcCapMult: 2.7, reward: { kind: 'equip', amount: 1 } },
+  { id: 'lot_pet_yinglong', name: '神兽契·应龙', desc: '四爪生翼,云雨相随;拍下即结缘相伴。', seat: 'rare', baseAmt: 800, npcCapMult: 2.8, reward: { kind: 'pet', amount: 1, petId: 'pet_yinglong' } },
+  { id: 'lot_af_hundunfu', name: '灵宝·混沌开天斧', desc: '天品法宝,斧落处混沌初判。', seat: 'rare', baseAmt: 650, npcCapMult: 2.6, reward: { kind: 'artifact', amount: 1, artifactId: 'af_hundunfu' } },
+  { id: 'lot_pet_qilin', name: '神兽契·麒麟', desc: '仁兽现世,福泽自生;拍下即结缘相伴。', seat: 'rare', baseAmt: 800, npcCapMult: 2.8, reward: { kind: 'pet', amount: 1, petId: 'pet_qilin' } },
+  { id: 'lot_af_fentianji', name: '灵宝·鸿蒙焚天戟', desc: '天品法宝,戟尖一点鸿蒙火。', seat: 'rare', baseAmt: 650, npcCapMult: 2.6, reward: { kind: 'artifact', amount: 1, artifactId: 'af_fentianji' } },
+  { id: 'lot_pet_qingluan', name: '神兽契·青鸾', desc: '羽色如洗,鸣声清越;拍下即结缘相伴。', seat: 'rare', baseAmt: 750, npcCapMult: 2.7, reward: { kind: 'pet', amount: 1, petId: 'pet_qingluan' } },
+  { id: 'lot_af_benyuanlian', name: '灵宝·本源莲台', desc: '仙品法宝,莲开本源,坐镇识海。', seat: 'rare', baseAmt: 900, npcCapMult: 2.9, reward: { kind: 'artifact', amount: 1, artifactId: 'af_benyuanlian' } }
+]
+
+export const AUCTION_ULTRA_LOTS: AuctionLot[] = [
+  { id: 'lot_pet_kunpeng', name: '压轴·神兽契·鲲鹏', desc: '北冥有鱼,化而为鹏;神品真灵,拍下即结缘。', seat: 'ultra', baseAmt: 3200, npcCapMult: 3.1, reward: { kind: 'pet', amount: 1, petId: 'pet_kunpeng' } },
+  { id: 'lot_chaos_shard', name: '压轴·混沌残件', desc: '混沌灵宝崩落的残件,化开得器灵尘、悟道与真灵精血。', seat: 'ultra', baseAmt: 2400, npcCapMult: 3.0, reward: { kind: 'chaos', amount: 1 } },
+  { id: 'lot_pet_baize', name: '压轴·神兽契·白泽', desc: '知万物之名,能言人语;神品真灵,拍下即结缘。', seat: 'ultra', baseAmt: 3200, npcCapMult: 3.1, reward: { kind: 'pet', amount: 1, petId: 'pet_baize' } },
+  { id: 'lot_af_shenmojing', name: '压轴·灵宝·神魔镜', desc: '神品法宝,镜照神魔,一念两面。', seat: 'ultra', baseAmt: 2800, npcCapMult: 3.05, reward: { kind: 'artifact', amount: 1, artifactId: 'af_shenmojing' } },
+  { id: 'lot_pet_taotie', name: '压轴·神兽契·混沌饕餮', desc: '混沌所孕,吞天噬地;神品真灵,拍下即结缘。', seat: 'ultra', baseAmt: 3400, npcCapMult: 3.15, reward: { kind: 'pet', amount: 1, petId: 'pet_taotie' } }
+]
+
+/** 全部拍品(读档校验 auctionBought 上界用) */
+export const AUCTION_LOTS: AuctionLot[] = [...AUCTION_COMMON_LOTS, ...AUCTION_RARE_LOTS, ...AUCTION_ULTRA_LOTS]
+
 export const AUCTION_COOLDOWN_MS = 6 * 3600 * 1000
-/** 每场上拍件数(轮换取) */
+/** 每场上拍件数:常席 + 珍席 + 压轴 */
 export const AUCTION_LOTS_PER_ROUND = 3
 
+function pickLot(pool: AuctionLot[], round: number, offset: number): AuctionLot {
+  const i = (((round + offset) % pool.length) + pool.length) % pool.length
+  return pool[i]!
+}
+
 export function auctionLotsOf(round: number): AuctionLot[] {
-  const start = ((round % AUCTION_LOTS.length) + AUCTION_LOTS.length) % AUCTION_LOTS.length
-  return Array.from({ length: AUCTION_LOTS_PER_ROUND }, (_, i) => AUCTION_LOTS[(start + i) % AUCTION_LOTS.length]!)
+  return [
+    pickLot(AUCTION_COMMON_LOTS, round, 0),
+    pickLot(AUCTION_RARE_LOTS, round, 0),
+    pickLot(AUCTION_ULTRA_LOTS, round, 0)
+  ]
 }
 
 /** NPC 出价倍率:由场次+拍品确定性生成 1.1~npcCapMult,玩家出价须高过它才拍下 */

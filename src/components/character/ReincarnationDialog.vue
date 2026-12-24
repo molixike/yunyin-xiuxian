@@ -208,6 +208,19 @@
         <button class="btn-ghost mt-3 w-full" @click="rerollReincarnationLinggen">逆天改命</button>
         <p class="mt-2 text-center text-[11px] text-ink-faint">不限次数</p>
       </div>
+      <p class="mt-3 font-kai text-[13px] tracking-widest text-ink">来世性别</p>
+      <div class="mt-2 flex gap-2">
+        <button
+          v-for="g in GENDERS"
+          :key="g.id"
+          class="flex-1 rounded-lg border px-3 py-2 font-kai text-[13px] tracking-[0.3em]"
+          :class="gender === g.id ? 'border-cinnabar bg-cinnabar/5 text-cinnabar' : 'border-ink/20 text-ink-soft'"
+          :aria-pressed="gender === g.id"
+          @click="gender = g.id"
+        >
+          {{ g.label }}
+        </button>
+      </div>
       <p class="mt-3 font-kai text-[13px] tracking-widest text-ink">择一先天之姿</p>
       <p v-if="view.talentChoices.length === 0" class="mt-2 text-[11px] leading-relaxed text-ink-faint">已集齐</p>
       <div class="mt-2 space-y-2">
@@ -316,6 +329,11 @@
     broken: 'text-amber-ink'
   }
 
+  const GENDERS = [
+    { id: 'male' as const, label: '男修' },
+    { id: 'female' as const, label: '女修' }
+  ]
+  const gender = ref<'male' | 'female'>(player.gender)
   const chosen = ref<string | null>(null)
   const theme = ref<string | null>(null)
   const step = ref<'review' | 'next'>('review')
@@ -405,7 +423,7 @@
 
   async function confirm(): Promise<void> {
     // 转世里要等凡界重新凝出来(分块异步);不等就跳转,落地时会看到「此世未成」
-    await confirmReincarnation(chosen.value, theme.value)
+    await confirmReincarnation(chosen.value, theme.value, gender.value)
     chosen.value = null
     theme.value = null
     engine.resetDeathFlag()

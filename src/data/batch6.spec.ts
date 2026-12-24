@@ -11,6 +11,8 @@ import {
   BLOOD_FORMS,
   SEA_ZONES,
   SECTS,
+  AUCTION_RARE_LOTS,
+  AUCTION_ULTRA_LOTS,
   auctionLotsOf,
   batch6Mods,
   defaultBatch6,
@@ -79,6 +81,22 @@ describe('第六批 · 宗门', () => {
 })
 
 describe('第六批 · 拍卖会', () => {
+  it('三席轮换:常席材料 / 珍席稀有 / 压轴神兽混沌,价格量级递增', () => {
+    for (let round = 0; round < 12; round++) {
+      const lots = auctionLotsOf(round)
+      expect(lots.map(l => l.seat)).toEqual(['common', 'rare', 'ultra'])
+      expect(lots[1]!.baseAmt).toBeGreaterThan(lots[0]!.baseAmt * 2)
+      expect(lots[2]!.baseAmt).toBeGreaterThan(lots[1]!.baseAmt * 2)
+    }
+    // 珍席/压轴必含神兽、神兵、灵宝、混沌残件四类稀有物
+    const kinds = new Set([...AUCTION_RARE_LOTS, ...AUCTION_ULTRA_LOTS].map(l => l.reward.kind))
+    expect(kinds).toContain('pet')
+    expect(kinds).toContain('equip')
+    expect(kinds).toContain('artifact')
+    expect(kinds).toContain('chaos')
+    // 压轴 NPC 暗价封顶不超最高出价档,3.2 倍恒可拍下
+    for (const l of AUCTION_ULTRA_LOTS) expect(l.npcCapMult).toBeLessThan(3.2)
+  })
   it('出价压过 NPC 才拍下并落账,低价流拍不扣费,高价被盯上', () => {
     rich(3)
     const dongfu = useDongfuStore()

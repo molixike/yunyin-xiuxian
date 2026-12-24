@@ -159,7 +159,7 @@ export function carryGongfa(
  * @param chosenTalentId 三选一的先天之姿
  * @param chosenThemeId 这一世立下的题(null 为不立题)
  */
-export async function confirmReincarnation(chosenTalentId: string | null, chosenThemeId: string | null = null): Promise<void> {
+export async function confirmReincarnation(chosenTalentId: string | null, chosenThemeId: string | null = null, chosenGender: 'male' | 'female' | null = null): Promise<void> {
   const player = usePlayerStore()
   const resources = useResourcesStore()
   const inventory = useInventoryStore()
@@ -250,7 +250,7 @@ export async function confirmReincarnation(chosenTalentId: string | null, chosen
   const recognized = carryLore(stage, carriesAllLore(heritages))
   // 须在 rebirth() 之前记下:它会把镇压权益散去
   const releasedSuppressed = player.suppressedRegions.length
-  player.rebirth(view.nextLinggen)
+  player.rebirth(view.nextLinggen, chosenGender ?? undefined)
   if (releasedSuppressed > 0) {
     ui.toast(`${releasedSuppressed} 处镇压已解除`, 'info')
   }

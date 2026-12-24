@@ -23,9 +23,10 @@
 
     <TopShopSection v-else-if="tab === 'top'" />
 
-    <BountyBoardSection v-else />
+    <BountyBoardSection v-else-if="tab === 'bounty'" />
 
-    <Batch6Panel variant="market" />
+    <Batch6Panel v-if="tab === 'auction'" variant="auction" />
+    <Batch6Panel v-else variant="market" />
   </div>
 </template>
 
@@ -54,7 +55,7 @@
   const route = useRoute()
   const { bountyRows } = useBountyRows()
 
-  const tab = ref<'buy' | 'sell' | 'bounty' | 'top'>('buy')
+  const tab = ref<'buy' | 'sell' | 'bounty' | 'top' | 'auction'>('buy')
   /** 续草落点所在那一架:货架段切签即卸载,记在宿主 */
   const herbFocusedAt = ref<number | null>(null)
   const now = ref(Date.now())
@@ -71,14 +72,15 @@
    * 可见 label 守「按钮主词 2~6 字」里的短轴(购/售与悬赏各占一格,写全会把签挤开);
    * `name` 只供读屏 —— 单字签念出来没有主语,听不出是买东西还是卖东西。
    */
-  const tabs = computed<readonly { id: 'buy' | 'sell' | 'bounty' | 'top'; label: string; name: string; dot?: boolean }[]>(() => {
+  const tabs = computed<readonly { id: 'buy' | 'sell' | 'bounty' | 'top' | 'auction'; label: string; name: string; dot?: boolean }[]>(() => {
     const ready = bountyRows.value.some(b => !b.claimed && b.ready)
     return [
       // 读屏名以可见的那个字开头:语音控制念「点 购」也要能命中(WAI-ARIA:名字含可见文本)
       { id: 'buy', label: '购', name: '购买' },
       { id: 'sell', label: '售', name: '出售' },
       { id: 'bounty', label: '悬赏', name: '悬赏', dot: ready },
-      { id: 'top', label: '顶配', name: '顶配商店' }
+      { id: 'top', label: '顶配', name: '顶配商店' },
+      { id: 'auction', label: '拍卖', name: '拍卖会' }
     ]
   })
 

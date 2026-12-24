@@ -150,6 +150,8 @@ export const usePlayerStore = defineStore(
     const resources = useResourcesStore()
 
     const name = ref('无名散修')
+    /** 性别(1.50.0 创角可选):只决定立绘与称谓,老档无字段默认男修 */
+    const gender = ref<'male' | 'female'>('male')
     const linggen = ref<LinggenProfile | null>(null)
     const major = ref(0)
     const sub = ref(0)
@@ -475,8 +477,9 @@ export const usePlayerStore = defineStore(
     const lifespanRatio = computed(() => Math.max(0, 1 - age.value / Math.max(1, lifespanMax.value)))
 
     // ---------- 动作 ----------
-    function initCharacter(newName: string, profile: LinggenProfile): void {
+    function initCharacter(newName: string, profile: LinggenProfile, newGender: 'male' | 'female' = 'male'): void {
       name.value = newName
+      gender.value = newGender === 'female' ? 'female' : 'male'
       linggen.value = profile
       major.value = 0
       sub.value = 0
@@ -735,7 +738,8 @@ export const usePlayerStore = defineStore(
      * 转世重置。保留:天赋/道果/宿慧/称号/转世次数/宿命传承、区域战绩与宿敌、
      * 机缘选择记忆(fortuneChoices)、奇缘(eventChains)
      */
-    function rebirth(newLinggen: LinggenProfile): void {
+    function rebirth(newLinggen: LinggenProfile, newGender?: 'male' | 'female'): void {
+      if (newGender) gender.value = newGender === 'female' ? 'female' : 'male'
       const previousLife = reincarnation.value.count
       reincarnation.value = {
         ...reincarnation.value,
@@ -839,6 +843,7 @@ export const usePlayerStore = defineStore(
        * 一份写坏的布尔就能把整局钉死。口径同 game.started / settings 各开关。
        */
       dead.value = dead.value === true
+      gender.value = gender.value === 'female' ? 'female' : 'male'
       // 道号进字符串方法(.trim / 拼接);坏档写成数字会在渲染或建号处抛错。
       // 空串也算坏档:顶栏是 {{ player.name }} 裸渲染,空串会显示成一片空白(建号与导入检视都有「无名散修」兜底,唯独这里没有)
       // 长度也要截:输入侧截到 NAME_MAX_LENGTH,读档侧不截就能被手改存档塞进几十万字符
@@ -1751,6 +1756,7 @@ export const usePlayerStore = defineStore(
 
     return {
       name,
+      gender,
       linggen,
       major,
       sub,
