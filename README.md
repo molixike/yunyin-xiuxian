@@ -153,13 +153,7 @@ git push origin main v1.34.0
 ### Docker 部署
 
 ```bash
-# 方式一：使用预构建镜像（推荐）
-docker run -d -p 8080:80 ghcr.io/setube/yunyin-xiuxian:latest
-
-# 方式二：指定版本
-docker run -d -p 8080:80 ghcr.io/setube/yunyin-xiuxian:<version>
-
-# 方式三：本地构建镜像
+# 本地构建镜像
 docker build -t yunyin-xiuxian .
 docker run -d -p 8080:80 yunyin-xiuxian
 ```
@@ -269,10 +263,10 @@ src/
 - `main` 历史必须**线性**:合入 PR 一律 `gh pr merge <编号> --rebase` 或 `--squash`,严禁 `--merge`(GitHub 的「Create a merge commit」会在 main 上产生双亲 merge 节点);同步主干先 `git fetch origin main` 再 `git rebase origin/main`——不要基于过时的本地主干 rebase,也不要「Merge main into …」(`.github/workflows/history-linear.yml` 会在 PR 期把这类提交判为失败)。权威合并期闸门(仅仓库 owner 可开):Settings → Rules → main 规则集 → 添加规则「Require a linear history」,开启后未经绕过的合并会被 GitHub 直接禁止(管理员/规则集绕过者仍可经绕过路径合入 merge 提交)。详见 AGENTS.md「历史线性」条款。
 - 新账号 24 小时内暂不能评论 / 提 issue / 提 PR(仓库开了最低档的互动限制,挡一次性小号)。
 
-## 交流
+## 反馈与下载
 
-- QQ 群：[920930589](https://qm.qq.com/q/2BVaTTwDkI)
-- 在线试玩：[yunyin.wenzi.games](https://yunyin.wenzi.games)
+- 反馈：[GitHub Issues](https://github.com/molixike/yunyin-xiuxian/issues)
+- 下载：[GitHub Release](https://github.com/molixike/yunyin-xiuxian/releases/latest)（独立 Android 应用）
 
 ## 许可证
 

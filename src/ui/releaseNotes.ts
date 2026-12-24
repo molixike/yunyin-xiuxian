@@ -30,6 +30,15 @@ export interface ReleaseNote {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.49.1',
+    date: '2026-12-24',
+    title: '二创热更新·反馈有门',
+    intro: ['小修一处门牌。'],
+    changes: ['一、游戏内地址全换自家仓库:反馈、仓库与提交历史链接改指二创仓库 molixike/yunyin-xiuxian,原作 QQ 群与统计条目撤下;原作署名文字照旧保留。'],
+    closing: ['谶曰:有话往自家门里说。'],
+    sign: '——二创有司 谨告'
+  },
+  {
     version: '1.49.0',
     date: '2026-12-24',
     title: '二创热更新·凡尘新名',

@@ -22,13 +22,13 @@
       <section>
         <h4 class="mb-0.5 font-kai text-[13px] text-ink">四、游戏本体不联网</h4>
         <p class="text-ink-faint">
-          游戏玩法完全在本机运行,不与任何游戏服务器通信。壳子内置版已移除第三方统计脚本,断网全部功能正常。
+          游戏玩法完全在本机运行,不与任何游戏服务器通信。本二创版已移除第三方统计脚本,断网全部功能正常。
         </p>
       </section>
       <section>
         <h4 class="mb-0.5 font-kai text-[13px] text-ink">五、第三方流量统计</h4>
         <p class="mb-1 text-ink-faint">
-          上游网页版接入了 51.LA 网站统计;本壳子内置版已整段移除该统计脚本,不产生任何统计外联。
+          本二创版已整段移除原作网页版的第三方统计脚本,不产生任何统计外联。
         </p>
         <p class="mt-1 text-ink-faint">
           <span class="text-ink">不读取存档</span>。游戏不接入广告与推送 SDK。
@@ -49,7 +49,7 @@
           若有疑问,可通过
           <!-- 行内链接命中区须够拇指点(py-1.5) -->
           <a
-            href="https://github.com/setube/yunyin-xiuxian/issues"
+            href="https://github.com/molixike/yunyin-xiuxian/issues"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-block py-1.5 text-azure"

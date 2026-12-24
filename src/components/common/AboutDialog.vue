@@ -19,17 +19,6 @@
           github.com/molixike/yunyin-xiuxian
         </a>
       </div>
-      <div class="card-ink px-3 py-2">
-        <p class="text-[10px] text-ink-faint">原作仓库</p>
-        <a
-          href="https://github.com/setube/yunyin-xiuxian"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-block py-1.5 text-azure underline break-all"
-        >
-          github.com/setube/yunyin-xiuxian
-        </a>
-      </div>
     </div>
     <template #footer>
       <button class="btn-seal w-full" @click="$emit('close')">知道了</button>
