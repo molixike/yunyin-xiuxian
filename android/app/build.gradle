@@ -38,15 +38,15 @@ if (!signingAvailable) {
 }
 
 android {
-    namespace = "com.games.wenzi.yunyin"
+    namespace = "com.molixike.fanchenxiuxianlu"
     compileSdk = rootProject.ext.compileSdkVersion
 
     signingConfigs {
         release {
             if (signingAvailable) {
-                keyAlias keystoreProps['keyAlias']
+                keyAlias System.getenv('KEYSTORE_KEY_ALIAS') ?: keystoreProps['keyAlias']
                 keyPassword signKeyPassword
-                storeFile rootProject.file(keystoreProps['storeFile'])
+                storeFile rootProject.file(System.getenv('KEYSTORE_STORE_FILE') ?: keystoreProps['storeFile'])
                 storePassword signStorePassword
                 v1SigningEnabled true
                 v2SigningEnabled true
@@ -55,7 +55,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.games.wenzi.yunyin"
+        applicationId "com.molixike.fanchenxiuxianlu"
         minSdkVersion 26
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
@@ -78,7 +78,7 @@ android {
     }
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "yunyin-${variant.versionName}.apk"
+            outputFileName = "fanchen-${variant.versionName}.apk"
         }
     }
 }
